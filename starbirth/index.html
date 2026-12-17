@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Starbirth</title>
+<meta name="description" content="A browser sandbox of stochastic self-propagating star formation: gas pulls into a web, stars ignite, and their heat blows bubbles whose rims form more stars.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#05060f;--panel:#0d1024;--line:#1e2445;--ink:#e6e9f7;--mute:#9aa2c8;--cyan:#5cc8ff;--hot:#ff8a3d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1{font:700 clamp(26px,4vw,38px)/1.05 Sora,Inter,sans-serif;margin:0}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;padding:14px 18px 10px;max-width:1500px;margin:auto}
+header p{margin:0;color:var(--mute);font-size:15px;max-width:70ch}
+header b{color:var(--hot);font-weight:600}
+</style>
+<header>
+  <h1>Starbirth</h1>
+  <p>Gravity pulls the gas into a web, stars ignite in it, and their heat blows bubbles whose compressed rims make more stars. Drag on the field to add <b>heat</b>, gas or stars.</p>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:14px;padding:0 18px 18px;max-width:1500px;margin:auto}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+#stage{position:relative;aspect-ratio:1;width:min(100%,calc(100vh - 110px));margin:auto;background:#000;border-radius:10px;overflow:hidden;border:1px solid var(--line);touch-action:none;cursor:crosshair}
+#cv{width:100%;height:100%;display:block}
+#stats{position:absolute;left:10px;top:10px;background:rgba(5,6,15,.72);backdrop-filter:blur(4px);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;min-width:190px;pointer-events:none}
+#stats .r{display:flex;justify-content:space-between;gap:12px}
+#stats .r span:last-child{font-variant-numeric:tabular-nums}
+.cls{display:grid;grid-template-columns:16px 1fr 34px;align-items:center;gap:6px;margin-top:2px}
+.cls i{display:block;height:6px;border-radius:3px}
+.cls span:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
+@media(max-width:600px){#stats{font-size:11px;line-height:1.35;min-width:0;padding:5px 7px;left:6px;top:6px}#hint{display:none}}
+#hint{position:absolute;right:10px;bottom:8px;font-size:13px;color:var(--mute);pointer-events:none}
+</style>
+<main>
+<section>
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="stats"></div>
+    <div id="hint">Space pauses · 1 heat · 2 gas · 3 stars</div>
+  </div>
+</section>
+
+<style>
+aside{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:12px;align-self:start}
+aside h2{font:600 15px/1.2 Sora,Inter,sans-serif;margin:0 0 6px;color:var(--cyan)}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tools button,.btns button{min-height:40px;border-radius:8px;border:1px solid var(--line);background:#151a36;cursor:pointer}
+.tools button[aria-pressed=true]{background:var(--hot);color:#140800;border-color:var(--hot);font-weight:600}
+.btns{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.btns button:hover,.tools button:hover{border-color:var(--cyan)}
+.sl{display:grid;grid-template-columns:1fr auto;font-size:14px;margin-top:4px}
+.sl output{color:var(--mute);font-variant-numeric:tabular-nums}
+.sl input{grid-column:1/-1;width:100%;accent-color:var(--hot);height:24px}
+.ck{display:flex;align-items:center;gap:8px;font-size:14px;min-height:30px;cursor:pointer}
+.ck input{width:18px;height:18px;accent-color:var(--hot)}
+.cks{display:grid;grid-template-columns:1fr 1fr}
+textarea{width:100%;height:84px;font-size:13px;background:#070918;border:1px solid var(--line);border-radius:8px;padding:6px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-top:8px}
+.cols label{display:flex;align-items:center;gap:8px;font-size:14px;min-height:36px;cursor:pointer}
+.cols input{width:36px;height:30px;padding:0;border:1px solid var(--line);border-radius:6px;background:none;cursor:pointer}
+.pals{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pals button{flex:1 1 30%;min-height:36px;border-radius:8px;border:1px solid var(--line);color:#fff;font-size:13px;cursor:pointer;text-shadow:0 1px 2px #000}
+.pals button:hover{border-color:var(--cyan)}
+.note{margin:0 0 6px;font-size:13px;color:var(--mute)}
+.mx{display:grid;grid-template-columns:18px 12px minmax(0,1fr) 50px;align-items:center;gap:8px;font-size:14px}
+.mx i{width:12px;height:12px;border-radius:50%}
+.mx input{width:100%;accent-color:var(--hot);height:30px}
+.mx output{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
+#mixPre button{background:#151a36}
+.quick,.btns3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.quick button,.btns3 button{min-height:40px;border-radius:8px;border:1px solid var(--line);background:#151a36;cursor:pointer}
+.quick button:hover,.btns3 button:hover{border-color:var(--cyan)}
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;background:#070918;padding:4px;border-radius:10px}
+.tabs button{min-height:40px;border:0;border-radius:7px;background:none;color:var(--mute);font-weight:600;font-size:14px;cursor:pointer;padding:0 2px}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected=true]{background:#232a5c;color:var(--ink)}
+.tp{display:flex;flex-direction:column;gap:14px}
+.tp[hidden]{display:none}
+textarea{height:140px}
+details summary{cursor:pointer;font:600 15px Sora,Inter,sans-serif;color:var(--cyan)}
+</style>
+<aside>
+  <div class="quick">
+    <button id="pauseB">Pause</button>
+    <button id="stepB">Step</button>
+    <button id="reset">Reset</button>
+  </div>
+  <div class="tabs" role="tablist" id="tabs" aria-label="Control panels">
+    <button role="tab" id="tab-play" aria-controls="tp-play" aria-selected="true">Play</button>
+    <button role="tab" id="tab-gas" aria-controls="tp-gas" aria-selected="false" tabindex="-1">Gas</button>
+    <button role="tab" id="tab-stars" aria-controls="tp-stars" aria-selected="false" tabindex="-1">Stars</button>
+    <button role="tab" id="tab-look" aria-controls="tp-look" aria-selected="false" tabindex="-1">Look</button>
+    <button role="tab" id="tab-save" aria-controls="tp-save" aria-selected="false" tabindex="-1">Save</button>
+  </div>
+  <section class="tp" role="tabpanel" id="tp-play" aria-labelledby="tab-play">
+    <div>
+      <h2>Paint</h2>
+      <div class="tools" id="tools">
+        <button data-t="heat" aria-pressed="true">Heat</button>
+        <button data-t="gas" aria-pressed="false">Gas</button>
+        <button data-t="star" aria-pressed="false">Stars</button>
+      </div>
+      <div id="brushBox"></div>
+    </div>
+    <div>
+      <h2>New field</h2>
+      <div class="btns3">
+        <button id="gNeb">Nebula</button>
+        <button id="gStar">Starfield</button>
+        <button id="gBar">Bar</button>
+      </div>
+    </div>
+    <div>
+      <h2>Simulation</h2>
+      <div id="speedBox"></div>
+      <div class="cks" id="fieldCks"></div>
+    </div>
+  </section>
+  <section class="tp" role="tabpanel" id="tp-gas" aria-labelledby="tab-gas" hidden>
+    <div>
+      <h2>Gravity</h2>
+      <div id="gravSl"></div>
+    </div>
+    <div>
+      <h2>Gas and heat</h2>
+      <div id="gasSl"></div>
+    </div>
+  </section>
+  <section class="tp" role="tabpanel" id="tp-stars" aria-labelledby="tab-stars" hidden>
+    <div>
+      <h2>Star behavior</h2>
+      <div id="starSl"></div>
+    </div>
+    <div>
+      <h2>Star mix</h2>
+      <p class="note">Share of each class among new stars; masses within a class follow a realistic curve. Hotter classes live shorter and heat more; A and hotter end in novas.</p>
+      <div id="mixBox"></div>
+      <div class="pals" id="mixPre"></div>
+    </div>
+  </section>
+  <section class="tp" role="tabpanel" id="tp-look" aria-labelledby="tab-look" hidden>
+    <div>
+      <h2>Overlays</h2>
+      <div class="cks" id="dispCks"></div>
+    </div>
+    <div>
+      <h2>Colors</h2>
+      <div id="dispSl"></div>
+      <div class="cols" id="dispCol"></div>
+      <div class="pals" id="pals"></div>
+    </div>
+  </section>
+  <section class="tp" role="tabpanel" id="tp-save" aria-labelledby="tab-save" hidden>
+    <div>
+      <h2>Save and load settings</h2>
+      <p class="note">Copy your settings to keep them, or paste saved settings and apply them. Includes physics, star mix and colors.</p>
+      <textarea id="preset" spellcheck="false" aria-label="Settings JSON"></textarea>
+      <div class="btns">
+        <button id="copyP">Copy settings</button>
+        <button id="applyP">Apply pasted</button>
+      </div>
+    </div>
+  </section>
+</aside>
+</main>
+
+<script>
+{
+const W=200,H=200,N=W*H,MPS=0.01,GAS_MEAN=0.41;
+const SL={
+ brush:['Brush size',2,20,1,6],
+ gravity:['Gravity strength',0,3,.05,1],
+ gfreq:['Gravity frequency',.1,1,.05,1],
+ vortexG:['Vortex gravity',0,2,.01,0],
+ vortexP:['Vortex pressure constant',0,3,.05,1],
+ gasDiss:['Gas dissipation',0,.4,.005,.15],
+ heatDiss:['Heat dissipation',0,.1,.001,.005],
+ cooling:['Global cooling rate',0,.005,.0001,.0003],
+ nova:['Nova energy',0,.5,.005,.05],
+ starTemp:['Star temperature',0,3,.05,1],
+ life:['Star lifespan',.1,5,.1,1],
+ maxStars:['Max star count',50,3000,10,750],
+ speed:['Sim speed',1,6,1,2],
+ opacity:['Gas opacity',0,1,.01,.85]};
+const CK={conserve:['Conserve mass',1],cull:['Cull red giants',1],wrap:['Wrap edges',0],
+ showStats:['Stats',1],glow:['Star glow',0],showVec:['Vortex vectors',0],showQuad:['Quad tree',0],showContour:['Contours',0]};
+const COL={cVoid:['Space','#00000a'],cLow:['Cool gas','#2a38ff'],cHigh:['Warm gas','#ff26c8'],cHeat:['Hot gas','#ffb21f']};
+const PALS={Original:['#00000a','#2a38ff','#ff26c8','#ffb21f'],Emerald:['#010806','#0fa36a','#d4ff4a','#fff3b0'],Crimson:['#080104','#b0103a','#ff7a2a','#ffe9a0'],
+ Violet:['#05020c','#6a2cff','#ff4fd8','#c9fbff'],Ice:['#01040a','#1f6fd6','#7fe6ff','#ffffff'],Mono:['#000000','#4a4f5c','#b8bcc6','#ffffff']};
+// star classes: name, mass range (solar), default share of births (matches the original's mix)
+const MIX=[['O',20,40,0],['B',2.75,19.6,.2],['A',1.62,2.67,1.2],['F',1.075,1.58,3],['G',.83,1.05,4],['K',.45,.81,19],['M',.08,.435,72.6]];
+const MIXP={Original:MIX.map(c=>c[3]),Even:[1,1,1,1,1,1,1],'Hot & young':[2,10,15,18,20,20,15],'Sun-like':[0,0,0,20,60,20,0],'Red dwarfs':[0,0,0,0,0,0,100]};
+const P={};for(const c of MIX)P['mix'+c[0]]=c[3];for(const k in SL)P[k]=SL[k][4];for(const k in CK)P[k]=!!CK[k][1];for(const k in COL)P[k]=COL[k][1];
+const isHex=v=>/^#[0-9a-f]{6}$/i.test(v);
+let tool='heat',paused=false;
+
+const $=i=>document.getElementById(i);
+const slHTML=ks=>ks.map(k=>`<label class="sl">${SL[k][0]}<output id="o_${k}"></output><input type="range" id="s_${k}" min="${SL[k][1]}" max="${SL[k][2]}" step="${SL[k][3]}"></label>`).join('');
+const ckHTML=ks=>ks.map(k=>`<label class="ck"><input type="checkbox" id="c_${k}">${CK[k][0]}</label>`).join('');
+$('brushBox').innerHTML=slHTML(['brush']);
+$('speedBox').innerHTML=slHTML(['speed']);
+$('gravSl').innerHTML=slHTML(['gravity','gfreq','vortexG','vortexP']);
+$('gasSl').innerHTML=slHTML(['gasDiss','heatDiss','cooling']);
+$('starSl').innerHTML=slHTML(['starTemp','life','nova','maxStars']);
+const TABS=['play','gas','stars','look','save'];let tab='play';
+function setTab(t,focus){if(!TABS.includes(t))return;tab=t;for(const n of TABS){const b=$('tab-'+n),on=n==t;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;$('tp-'+n).hidden=!on}
+ if(focus)$('tab-'+t).focus();try{localStorage.setItem('starbirth-tab',t)}catch{}}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[role=tab]');if(b)setTab(b.id.slice(4))});
+$('tabs').addEventListener('keydown',e=>{const k=TABS.indexOf(tab);let n=-1;
+ if(e.key=='ArrowRight')n=(k+1)%TABS.length;else if(e.key=='ArrowLeft')n=(k+TABS.length-1)%TABS.length;else if(e.key=='Home')n=0;else if(e.key=='End')n=TABS.length-1;
+ if(n>=0){e.preventDefault();setTab(TABS[n],true)}});
+try{const t=localStorage.getItem('starbirth-tab');if(t)setTab(t)}catch{}
+$('dispSl').innerHTML=slHTML(['opacity']);
+$('fieldCks').innerHTML=ckHTML(['conserve','cull','wrap']);
+$('dispCks').innerHTML=ckHTML(['showStats','glow','showVec','showQuad','showContour']);
+$('dispCol').innerHTML=Object.keys(COL).map(k=>`<label><input type="color" id="k_${k}">${COL[k][0]}</label>`).join('');
+$('pals').innerHTML=Object.keys(PALS).map(n=>{const c=PALS[n];return`<button data-p="${n}" style="background:linear-gradient(90deg,${c[0]},${c[1]} 40%,${c[2]} 72%,${c[3]})">${n}</button>`}).join('');
+const fmt=(k,v)=>SL[k][3]>=1?String(v|0):(+v).toFixed(SL[k][3]<.001?4:SL[k][3]<.01?3:2);
+function syncUI(){
+ for(const k in SL){$('s_'+k).value=P[k];$('o_'+k).textContent=fmt(k,P[k])}
+ for(const k in CK)$('c_'+k).checked=P[k];
+ for(const k in COL)$('k_'+k).value=P[k];
+ syncMix();
+ $('preset').value=JSON.stringify(P,null,1);
+}
+for(const k in SL)$('s_'+k).addEventListener('input',e=>{P[k]=+e.target.value;$('o_'+k).textContent=fmt(k,P[k])});
+for(const k in CK)$('c_'+k).addEventListener('change',e=>{P[k]=e.target.checked;if(k=='wrap')buildNbr()});
+for(const k in COL)$('k_'+k).addEventListener('input',e=>{P[k]=e.target.value;buildLut();$('preset').value=JSON.stringify(P,null,1)});
+$('pals').addEventListener('click',e=>{const c=PALS[e.target.dataset?.p];if(!c)return;Object.keys(COL).forEach((k,i)=>P[k]=c[i]);buildLut();syncUI()});
+const clsCol=['#9bb4ff','#c4d4ff','#ffffff','#fff4c0','#ffe066','#ffa040','#ff2a1a'];
+$('mixBox').innerHTML=MIX.map((c,i)=>`<label class="mx"><span>${c[0]}</span><i style="background:${clsCol[i]}"></i><input type="range" id="x_${c[0]}" min="0" max="100" step="0.5" aria-label="${c[0]} share"><output id="xo_${c[0]}"></output></label>`).join('');
+$('mixPre').innerHTML=Object.keys(MIXP).map(n=>`<button data-m="${n}">${n}</button>`).join('');
+// slider position is the square root of the weight, so small shares (B at 0.2%) are easy to set
+function syncMix(){let tot=0;for(const c of MIX)tot+=P['mix'+c[0]];
+ for(const c of MIX){const w=P['mix'+c[0]];$('x_'+c[0]).value=Math.sqrt(Math.max(0,w))*10;
+  const pc=tot>0?w/tot*100:(c[0]=='M'?100:0);$('xo_'+c[0]).textContent=pc>=10?pc.toFixed(0)+'%':pc>=1?pc.toFixed(1)+'%':pc>0?pc.toFixed(2)+'%':'0%'}}
+for(const c of MIX)$('x_'+c[0]).addEventListener('input',e=>{const v=+e.target.value;P['mix'+c[0]]=+(v*v/100).toFixed(3);syncMix();$('preset').value=JSON.stringify(P,null,1)});
+$('mixPre').addEventListener('click',e=>{const w=MIXP[e.target.dataset?.m];if(!w)return;MIX.forEach((c,i)=>P['mix'+c[0]]=w[i]);syncMix();$('preset').value=JSON.stringify(P,null,1)});
+function setTool(t){tool=t;for(const b of $('tools').children)b.setAttribute('aria-pressed',b.dataset.t==t)}
+$('tools').addEventListener('click',e=>{const t=e.target.dataset?.t;if(t)setTool(t)});
+function setPause(p){paused=p;$('pauseB').textContent=p?'Resume':'Pause'}
+$('pauseB').onclick=()=>setPause(!paused);
+$('stepB').onclick=()=>{setPause(true);step()};
+addEventListener('keydown',e=>{if(e.target.tagName=='TEXTAREA'||e.target.tagName=='INPUT'&&!/checkbox|range|color/.test(e.target.type))return;
+ if(e.code=='Space'){e.preventDefault();setPause(!paused)}else if(e.key=='1')setTool('heat');else if(e.key=='2')setTool('gas');else if(e.key=='3')setTool('star')});
+
+/* ---------- fields ---------- */
+const gas=new Float32Array(N),heat=new Float32Array(N),vx=new Float32Array(N),vy=new Float32Array(N),
+ dens=new Float32Array(N),hb=new Float32Array(N),t1=new Float32Array(N),t2=new Float32Array(N);
+const nL=new Int32Array(N),nR=new Int32Array(N),nU=new Int32Array(N),nD=new Int32Array(N);
+function buildNbr(){const w=P.wrap;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;
+ nL[i]=y*W+(x>0?x-1:w?W-1:0);nR[i]=y*W+(x<W-1?x+1:w?0:W-1);
+ nU[i]=(y>0?y-1:w?H-1:0)*W+x;nD[i]=(y<H-1?y+1:w?0:H-1)*W+x}}
+buildNbr();
+let stars=[],flashes=[],tick=0,gAcc=0,totalMass=0;
+
+function samp(f,px,py){
+ if(P.wrap){px=((px%W)+W)%W;py=((py%H)+H)%H}else{px=px<0?0:px>W-1.001?W-1.001:px;py=py<0?0:py>H-1.001?H-1.001:py}
+ const x0=px|0,y0=py|0,fx=px-x0,fy=py-y0,x1=x0+1>=W?(P.wrap?0:W-1):x0+1,y1=y0+1>=H?(P.wrap?0:H-1):y0+1;
+ const a=f[y0*W+x0],b=f[y0*W+x1],c=f[y1*W+x0],d=f[y1*W+x1];
+ return (a+(b-a)*fx)*(1-fy)+(c+(d-c)*fx)*fy}
+function cellIdx(x,y){x=Math.round(x);y=Math.round(y);
+ if(P.wrap){x=((x%W)+W)%W;y=((y%H)+H)%H}else if(x<0||y<0||x>=W||y>=H)return -1;return y*W+x}
+function splat(f,cx,cy,r,amt){
+ const R=Math.ceil(r*2),ws=[];let s=0;
+ for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const d2=dx*dx+dy*dy;if(d2>R*R)continue;
+  const i=cellIdx(cx+dx,cy+dy);if(i<0)continue;const w=Math.exp(-d2/(r*r));ws.push(i,w);s+=w}
+ if(!s)return;for(let k=0;k<ws.length;k+=2)f[ws[k]]+=amt*ws[k+1]/s}
+function takeGas(cx,cy,r,need){let a=0;const ids=[];
+ for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(dx*dx+dy*dy>r*r)continue;const i=cellIdx(cx+dx,cy+dy);if(i>=0){ids.push(i);a+=gas[i]}}
+ if(a<=0)return 0;const f=Math.min(1,need/a);for(const i of ids)gas[i]*=1-f;return a*f}
+
+/* ---------- generators ---------- */
+let seed=1;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+function fbm(oct,base){
+ const out=new Float32Array(N);let amp=1,tot=0;
+ for(let o=0;o<oct;o++){const cs=Math.max(2,base>>o),gw=Math.ceil(W/cs)+2,gh=Math.ceil(H/cs)+2,g=new Float32Array(gw*gh);
+  for(let i=0;i<g.length;i++)g[i]=rnd();
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const gx=x/cs,gy=y/cs,x0=gx|0,y0=gy|0;let fx=gx-x0,fy=gy-y0;
+   fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);const a=g[y0*gw+x0],b=g[y0*gw+x0+1],c=g[(y0+1)*gw+x0],d=g[(y0+1)*gw+x0+1];
+   out[y*W+x]+=amp*((a+(b-a)*fx)*(1-fy)+(c+(d-c)*fx)*fy)}
+  tot+=amp;amp*=.6}
+ for(let i=0;i<N;i++)out[i]/=tot;return out}
+function clearAll(){gas.fill(0);heat.fill(0);vx.fill(0);vy.fill(0);stars=[];flashes=[];tick=0}
+// star masses: lognormal, mostly red dwarfs, few hot stars
+function imf(){let tot=0;for(const c of MIX)tot+=Math.max(0,P['mix'+c[0]]);
+ let c=MIX[6];if(tot>0){let r=rnd()*tot;for(const x of MIX){r-=Math.max(0,P['mix'+x[0]]);if(r<0){c=x;break}}}
+ return massIn(c[1],c[2])}
+// realistic mass within a class: the lognormal initial mass function (mean ln m -1.3, sigma 0.8)
+// limited to the class's mass range, sampled by rejection in z = (ln m + 1.3) / 0.8
+function massIn(lo,hi){const za=(Math.log(lo)+1.3)/.8,zb=(Math.log(hi)+1.3)/.8,z0=za>0?za:zb<0?zb:0;
+ for(let k=0;k<2000;k++){const z=za+(zb-za)*rnd();if(rnd()<Math.exp((z0*z0-z*z)/2))return Math.exp(z*.8-1.3)}
+ return lo}
+function lifeOf(m){return P.life*Math.min(K.lifeCap,Math.max(400,6000/m))*(0.75+0.5*Math.random())}
+function teff(m){return Math.min(42000,Math.max(2600,5800*Math.pow(m,0.55)))}
+function addStar(x,y,m){const s={x,y,m,age:0,life:lifeOf(m),giant:false,T:teff(m)};stars.push(s);return s}
+function normGas(mean){let g=0;for(let i=0;i<N;i++)g+=gas[i];const k=mean*N/(g||1);for(let i=0;i<N;i++)gas[i]*=k}
+function grain(){const g=new Float32Array(N);for(let i=0;i<N;i++)g[i]=rnd();for(let i=0;i<N;i++)t1[i]=(g[i]*2+g[nR[i]]+g[nD[i]])/4;return t1}
+let lastGen='neb';
+const gens={
+ neb(){const a=fbm(4,64),f=grain();for(let i=0;i<N;i++)gas[i]=Math.max(0,1+1.5*(a[i]-.5)+.9*(f[i]-.5));normGas(GAS_MEAN)},
+ star(){gens.neb();for(let i=0;i<N;i++)gas[i]*=.7;for(let k=0;k<400;k++){const s=addStar(rnd()*W,rnd()*H,imf());s.age=rnd()*s.life*.9}},
+ bar(){const n=fbm(4,48),f=grain(),cx=W/2,cy=H/2,a=0.5,ca=Math.cos(a),sa=Math.sin(a);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const dx=x-cx,dy=y-cy,u=dx*ca+dy*sa,v=-dx*sa+dy*ca,i=y*W+x;
+   gas[i]=(Math.exp(-((u/(W*.33))**2+(v/(H*.08))**2)*1.6)*1.3+.12)*(.6+.8*n[i])*(.8+.4*f[i]);
+   vx[i]=-dy*.01;vy[i]=dx*.01}
+  normGas(GAS_MEAN)}};
+function generate(g){lastGen=g;seed=(Math.random()*4294967296)>>>0;clearAll();gens[g]();recountMass()}
+function recountMass(){let g=0;for(let i=0;i<N;i++)g+=gas[i];let sm=0;for(const s of stars)sm+=s.m;totalMass=g+sm*MPS}
+$('gNeb').onclick=()=>generate('neb');$('gStar').onclick=()=>generate('star');$('gBar').onclick=()=>generate('bar');
+$('reset').onclick=()=>generate(lastGen);
+
+/* ---------- simulation ---------- */
+const K={sig:.8,hblur:1,lifeCap:3000,gblur:8,G:.15,PV:.075,VG:.3,PH:.06,damp:.8,vmax:.9,thr:.55,rate:.0011,hmax:20,lum:.03,novaHeat:16000,novaPush:.25,heatShow:.65,radCool:.0015,glow:.06,tempScale:4};
+function blur(src,dst,passes){
+ let a=src;for(let p=0;p<passes;p++){
+  for(let i=0;i<N;i++)t1[i]=(a[nL[i]]+2*a[i]+a[nR[i]])*.25;
+  for(let i=0;i<N;i++)dst[i]=(t1[nU[i]]+2*t1[i]+t1[nD[i]])*.25;a=dst}}
+// donor-cell finite-volume advection: conserves mass, compresses where flows converge,
+// spreads where they diverge; outflow is capped so no cell goes negative
+const fxF=new Float32Array(N),fyF=new Float32Array(N),scl=new Float32Array(N);
+function faces(){
+ for(let i=0;i<N;i++){const R=nR[i],D=nD[i];fxF[i]=R==i?0:(vx[i]+vx[R])*.5;fyF[i]=D==i?0:(vy[i]+vy[D])*.5}
+ for(let i=0;i<N;i++){const L=nL[i],U=nU[i];let o=(fxF[i]>0?fxF[i]:0)+(fyF[i]>0?fyF[i]:0);
+  if(L!=i&&fxF[L]<0)o-=fxF[L];if(U!=i&&fyF[U]<0)o-=fyF[U];scl[i]=o>1?1/o:1}}
+function advect(src,dst){dst.set(src);
+ for(let i=0;i<N;i++){
+  let f=fxF[i];if(f){const R=nR[i],q=f>0?f*src[i]*scl[i]:f*src[R]*scl[R];dst[i]-=q;dst[R]+=q}
+  f=fyF[i];if(f){const D=nD[i],q=f>0?f*src[i]*scl[i]:f*src[D]*scl[D];dst[i]-=q;dst[D]+=q}}}
+function step(){
+ tick++;
+ blur(gas,dens,K.gblur);blur(heat,hb,K.hblur);
+ for(let i=0;i<N;i++)t2[i]=gas[i]*gas[i];blur(t2,t2,1);
+ gAcc+=P.gfreq;const doG=gAcc>=1;if(doG)gAcc-=1;
+ const G=doG?P.gravity*K.G/P.gfreq:0,VG=doG?P.vortexG*K.VG/P.gfreq:0,PV=P.vortexP*K.PV,PH=K.PH,dm=K.damp,vm=K.vmax*K.vmax;
+ for(let i=0;i<N;i++){
+  const dDx=(dens[nR[i]]-dens[nL[i]])*.5,dDy=(dens[nD[i]]-dens[nU[i]])*.5;
+  const fx=G*dDx-VG*dDy-PV*(t2[nR[i]]-t2[nL[i]])*.5-PH*(hb[nR[i]]-hb[nL[i]])*.5;
+  const fy=G*dDy+VG*dDx-PV*(t2[nD[i]]-t2[nU[i]])*.5-PH*(hb[nD[i]]-hb[nU[i]])*.5;
+  let a=(vx[i]+fx)*dm,b=(vy[i]+fy)*dm;const sp=a*a+b*b;if(sp>vm){const k=K.vmax/Math.sqrt(sp);a*=k;b*=k}
+  vx[i]=a;vy[i]=b}
+ blur(vx,vx,1);blur(vy,vy,1);
+ faces();advect(gas,t1);advect(heat,t2);
+ const gd=P.gasDiss,hd=P.heatDiss,cool=1-P.cooling,rc=K.radCool;
+ for(let i=0;i<N;i++){const g=t1[i],h=t2[i];
+  gas[i]=g+gd*((t1[nL[i]]+t1[nR[i]]+t1[nU[i]]+t1[nD[i]])*.25-g);
+  heat[i]=(h+hd*((t2[nL[i]]+t2[nR[i]]+t2[nU[i]]+t2[nD[i]])*.25-h))*(cool-rc*gas[i])}
+ let sm=0;for(const s of stars)sm+=s.m;
+ if(P.conserve){if(tick%4==0){let g=0;for(let i=0;i<N;i++)g+=gas[i];const tgt=Math.max(0,totalMass-sm*MPS);if(g>0){const k=tgt/g;for(let i=0;i<N;i++)gas[i]*=k}}}
+ else{let g=0;for(let i=0;i<N;i++)g+=gas[i];totalMass=g+sm*MPS}
+ // star formation in dense, not-too-hot gas
+ if(stars.length<P.maxStars){
+  for(let k=0;k<400;k++){const i=(Math.random()*N)|0,g=gas[i];
+   if(g<K.thr||heat[i]>K.hmax)continue;
+   if(Math.random()>K.rate*(g-K.thr)*20)continue;
+   const x=i%W,y=(i/W)|0,m=imf();takeGas(x,y,2,m*MPS);
+   addStar(x+Math.random()-.5,y+Math.random()-.5,m);
+   if(stars.length>=P.maxStars)break}}
+ const st=P.starTemp,keep=[];
+ for(const s of stars){
+  s.age++;
+  const tt=s.T/5800,lum=s.giant?.5:Math.min(30,tt*tt*tt*tt);
+  splat(heat,s.x,s.y,s.giant?2:1.3,K.lum*lum*st);
+  if(s.age<s.life){keep.push(s);continue}
+  if(s.m>=2){ // nova
+   splat(heat,s.x,s.y,3,P.nova*s.m*K.novaHeat);
+   splat(gas,s.x,s.y,3,s.m*MPS*(P.conserve?1:.5));
+   flashes.push({x:s.x,y:s.y,t:0,r:4+Math.min(24,P.nova*s.m*25)});
+   const R=7,str=Math.min(1,P.nova*s.m*K.novaPush*4);for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const ox=dx+(s.x-Math.round(s.x)),oy=dy+(s.y-Math.round(s.y)),d2=ox*ox+oy*oy;if(d2<.25||d2>R*R)continue;const i=cellIdx(s.x+dx,s.y+dy);if(i<0)continue;const dd=Math.sqrt(d2),k=str*Math.exp(-d2/12)*Math.min(1,dd/2.5)/dd;vx[i]+=ox*k;vy[i]+=oy*k}
+  }else if(!s.giant&&!P.cull&&s.m>=0.6){s.giant=true;s.T=3300;s.life+=s.life*.18+80;keep.push(s)}
+  else splat(gas,s.x,s.y,2,s.m*MPS*(P.conserve?1:.5))}
+ stars=keep;
+ for(const f of flashes)f.t++;flashes=flashes.filter(f=>f.t<40);
+}
+
+/* ---------- tools ---------- */
+const cv=$('cv'),ctx=cv.getContext('2d'),stage=$('stage');
+let ptr=null,starTick=0;
+function toGrid(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}}
+stage.addEventListener('pointerdown',e=>{stage.setPointerCapture(e.pointerId);ptr=toGrid(e)});
+stage.addEventListener('pointermove',e=>{if(ptr)ptr=toGrid(e)});
+const up=()=>ptr=null;stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+function applyTool(){
+ if(!ptr)return;const r=P.brush;
+ if(tool=='heat')splat(heat,ptr.x,ptr.y,r*.6,r*r*.15);
+ else if(tool=='gas'){const a=r*r*.05;splat(gas,ptr.x,ptr.y,r*.6,a);totalMass+=a}
+ else if(++starTick%3==0){const a=Math.random()*6.283,d=Math.random()*r,m=imf();
+  addStar(ptr.x+Math.cos(a)*d,ptr.y+Math.sin(a)*d,m);totalMass+=m*MPS}}
+
+/* ---------- rendering ---------- */
+const off=document.createElement('canvas');off.width=W;off.height=H;const octx=off.getContext('2d');const img=octx.createImageData(W,H);
+const ramp=new Float32Array(256*3);let VR=0,VG_=0,VB=0,MR=0,MG=0,MB=0;
+const hexRGB=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mix=(a,b,f)=>a.map((v,i)=>v+(b[i]-v)*f);
+function buildLut(){
+ [VR,VG_,VB]=hexRGB(P.cVoid);[MR,MG,MB]=mix(hexRGB(P.cHigh),hexRGB(P.cHeat),.3);
+ const lo=hexRGB(P.cLow),mid=hexRGB(P.cHigh),hi=hexRGB(P.cHeat),top=mix(hi,[255,255,255],.3);
+ const stops=[[0,...lo],[.12,...lo],[.48,...mid],[.8,...hi],[1,...top]];
+ for(let i=0;i<256;i++){const t=i/255;let k=0;while(k<stops.length-2&&t>stops[k+1][0])k++;
+  const a=stops[k],b=stops[k+1],f=(t-a[0])/(b[0]-a[0]);for(let c=0;c<3;c++)ramp[i*3+c]=a[c+1]+(b[c+1]-a[c+1])*f}}
+buildLut();
+function kelvin(T){T/=100;let r,g,b;
+ r=T<=66?255:329.7*Math.pow(T-60,-.1332);g=T<=66?99.47*Math.log(T)-161.1:288.1*Math.pow(T-60,-.0755);b=T>=66?255:T<=19?0:138.5*Math.log(T-10)-305;
+ const c=v=>Math.max(0,Math.min(255,v|0));return[c(r),c(g),c(b)]}
+const NB=28,sprites=[];
+function bucket(T){return Math.max(0,Math.min(NB-1,Math.round(Math.log(T/2600)/Math.log(42000/2600)*(NB-1))))}
+for(let b=0;b<NB;b++){const T=2600*Math.pow(42000/2600,b/(NB-1)),[r,g,bl]=kelvin(T),s=document.createElement('canvas');s.width=s.height=64;
+ const c=s.getContext('2d'),gr=c.createRadialGradient(32,32,0,32,32,32);
+ gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.12,`rgba(${r},${g},${bl},1)`);gr.addColorStop(.35,`rgba(${r},${g},${bl},.35)`);gr.addColorStop(1,`rgba(${r},${g},${bl},0)`);
+ c.fillStyle=gr;c.fillRect(0,0,64,64);sprites.push(s)}
+const CLS=[['O',30000,'#9bb4ff'],['B',10000,'#c4d4ff'],['A',7500,'#ffffff'],['F',6000,'#fff4c0'],['G',5200,'#ffe066'],['K',3700,'#ffa040'],['M',0,'#ff2a1a']];
+const clsOf=T=>CLS.findIndex(c=>T>=c[1]);
+function resize(){const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);cv.width=Math.max(1,r.width*d|0);cv.height=Math.max(1,r.height*d|0)}
+new ResizeObserver(resize).observe(cv);resize();
+
+function draw(){
+ const d=img.data,op=P.opacity,con=P.showContour,hs=K.heatShow;
+ for(let i=0,j=0;i<N;i++,j+=4){
+  const g=gas[i],h=heat[i];
+  const T=h/(dens[i]+.15),gi=Math.min(1,(1-Math.exp(-g*1.7))*op),li=((1-Math.exp(-T*hs))*255)|0,hg=K.glow*(1-Math.exp(-h*.5));
+  let r=VR+ramp[li*3]*gi+MR*hg,gg=VG_+ramp[li*3+1]*gi+MG*hg,b=VB+ramp[li*3+2]*gi+MB*hg;
+  if(con){const l=(g*6)|0;if(l>0&&(l!=((gas[nR[i]]*6)|0)||l!=((gas[nD[i]]*6)|0))){r=r*.4+150;gg=gg*.4+210;b=b*.4+140}}
+  d[j]=r;d[j+1]=gg;d[j+2]=b;d[j+3]=255}
+ octx.putImageData(img,0,0);
+ ctx.globalCompositeOperation='source-over';ctx.imageSmoothingEnabled=!con;
+ ctx.drawImage(off,0,0,cv.width,cv.height);
+ const sx=cv.width/W,sy=cv.height/H;
+ if(P.showVec){ctx.strokeStyle='rgba(150,255,190,.55)';ctx.lineWidth=1;ctx.beginPath();
+  for(let y=3;y<H;y+=6)for(let x=3;x<W;x+=6){const i=y*W+x,a=x*sx,b=y*sy;ctx.moveTo(a,b);ctx.lineTo(a+vx[i]*sx*5,b+vy[i]*sy*5)}ctx.stroke()}
+ if(P.glow){
+  ctx.globalCompositeOperation='lighter';
+  for(const s of stars){const fade=(s.giant?.9:Math.min(1,s.age/12))*(.4+.6*Math.min(1,s.m/1.5)),rad=sx*(s.giant?2:1)*(0.45+0.55*Math.pow(s.m,.4))*1.7;
+   ctx.globalAlpha=fade;ctx.drawImage(sprites[bucket(s.T)],s.x*sx-rad,s.y*sy-rad,rad*2,rad*2)}
+  ctx.globalAlpha=1;
+  for(const f of flashes){const k=f.t/40,R=f.r*sx*(0.3+k),g=ctx.createRadialGradient(f.x*sx,f.y*sy,0,f.x*sx,f.y*sy,R);
+   g.addColorStop(0,`rgba(255,250,235,${(1-k)*.9})`);g.addColorStop(.5,`rgba(255,160,80,${(1-k)*.4})`);g.addColorStop(1,'rgba(255,90,40,0)');
+   ctx.fillStyle=g;ctx.beginPath();ctx.arc(f.x*sx,f.y*sy,R,0,6.283);ctx.fill()}
+  ctx.globalCompositeOperation='source-over';
+ }else{
+  const ds=Math.max(1.5,sx*.85);
+  for(const s of stars){ctx.fillStyle=s.giant?'#ff5a3a':CLS[clsOf(s.T)][2];const z=s.giant?ds*1.6:ds*(s.m>=2?1.4:1);ctx.fillRect(s.x*sx-z/2,s.y*sy-z/2,z,z)}
+ }
+ if(P.showQuad){ctx.strokeStyle='rgba(255,138,61,.45)';ctx.lineWidth=1;ctx.beginPath();quad(stars,0,0,W,H,0);ctx.stroke()}
+ if(ptr){ctx.strokeStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.arc(ptr.x*sx,ptr.y*sy,P.brush*sx,0,6.283);ctx.stroke()}
+ function quad(list,x,y,w,h,dep){ctx.rect(x*sx,y*sy,w*sx,h*sy);if(list.length<=4||dep>7)return;
+  const hw=w/2,hh=h/2,q=[[],[],[],[]];for(const s of list)q[(s.x>=x+hw?1:0)+(s.y>=y+hh?2:0)].push(s);
+  quad(q[0],x,y,hw,hh,dep+1);quad(q[1],x+hw,y,hw,hh,dep+1);quad(q[2],x,y+hh,hw,hh,dep+1);quad(q[3],x+hw,y+hh,hw,hh,dep+1)}
+}
+function measure(){let g=0,h=0;for(let i=0;i<N;i++){g+=gas[i];h+=heat[i]}
+ let sm=0,gi=0;const cnt=[0,0,0,0,0,0,0];for(const s of stars){sm+=s.m;if(s.giant){gi++;continue}cnt[clsOf(s.T)]++}
+ return{stars:stars.length,starMass:sm*MPS,gasMass:g,temp:h/N*K.tempScale,cnt,giants:gi,tick}}
+function stats(){
+ const el=$('stats');el.style.display=P.showStats?'':'none';if(!P.showStats)return;
+ const m=measure(),mx=Math.max(1,...m.cnt);
+ el.innerHTML=`<div class="r"><span>Stars</span><span>${m.stars}</span></div>
+ <div class="r"><span>Star mass</span><span>${m.starMass.toFixed(2)}</span></div>
+ <div class="r"><span>Gas mass</span><span>${m.gasMass.toFixed(1)}</span></div>
+ <div class="r"><span>Mean temperature</span><span>${m.temp.toFixed(2)}</span></div>`+
+ CLS.map((c,k)=>`<div class="cls"><span>${c[0]}</span><i style="width:${m.cnt[k]/mx*100}%;background:${c[2]}"></i><span>${m.cnt[k]}</span></div>`).join('')+
+ (P.cull?'':`<div class="cls"><span>RG</span><i style="width:${m.giants/mx*100}%;background:#ff5a3a"></i><span>${m.giants}</span></div>`)}
+
+/* ---------- presets & state ---------- */
+$('copyP').onclick=async e=>{const t=JSON.stringify(P);$('preset').value=t;try{await navigator.clipboard.writeText(t);e.target.textContent='Copied'}catch{$('preset').select();e.target.textContent='Select + copy'}setTimeout(()=>e.target.textContent='Copy settings',1500)};
+$('applyP').onclick=e=>{try{const o=JSON.parse($('preset').value);for(const k in P)if(k in o){if(typeof P[k]=='boolean')P[k]=!!o[k];else if(typeof P[k]=='string'){if(isHex(o[k]))P[k]=o[k]}else if(isFinite(+o[k]))P[k]=+o[k]}buildNbr();buildLut();syncUI();e.target.textContent='Applied'}catch{e.target.textContent='Not valid JSON'}setTimeout(()=>e.target.textContent='Apply pasted',1500)};
+function start(d){if(d&&d.P)for(const k in P)if(k in d.P&&typeof d.P[k]==typeof P[k])P[k]=d.P[k];buildLut();if(d&&d.tool)setTool(d.tool);if(d&&d.tab)setTab(d.tab);buildNbr();syncUI();generate('neb');requestAnimationFrame(loop)}
+let fr=0;
+function loop(){applyTool();if(!paused)for(let k=0;k<P.speed;k++)step();draw();if(++fr%10==0)stats();requestAnimationFrame(loop)}
+start({});
+}
+</script>
+</body>
+</html>
