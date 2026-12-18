@@ -40,6 +40,35 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:14px;padding:0 1
 .cls i{display:block;height:6px;border-radius:3px}
 .cls span:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
 @media(max-width:600px){#stats{font-size:11px;line-height:1.35;min-width:0;padding:5px 7px;left:6px;top:6px}#hint{display:none}}
+.fsbtn{position:absolute;right:8px;top:8px;width:40px;height:40px;display:grid;place-items:center;border-radius:8px;border:1px solid var(--line);background:rgba(5,6,15,.6);color:var(--ink);cursor:pointer;z-index:3}
+.fsbtn:hover{border-color:var(--cyan)}
+#fsbar{display:none;position:absolute;left:50%;bottom:14px;transform:translateX(-50%);gap:4px;padding:5px;border-radius:12px;background:rgba(5,6,15,.78);backdrop-filter:blur(6px);border:1px solid var(--line);z-index:4;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 20px)}
+#fsbar button{min-height:40px;padding:0 12px;border-radius:8px;border:1px solid transparent;background:none;color:var(--ink);cursor:pointer;font-size:14px}
+#fsbar button[aria-pressed=true]{background:var(--hot);color:#140800;font-weight:600}
+#fsbar button:hover{border-color:var(--cyan)}
+#stage.fs{position:fixed;inset:0;width:100vw;height:100vh;max-width:none;aspect-ratio:auto;margin:0;border:0;border-radius:0;z-index:50;display:flex;align-items:center;justify-content:center}
+#stage.fs #cv{width:100vw;height:100vh}
+#stage.fs #fsbar{display:flex}
+#fsPill{display:none;position:absolute;left:50%;bottom:14px;transform:translateX(-50%);gap:2px;padding:4px;border-radius:999px;background:rgba(5,6,15,.72);backdrop-filter:blur(6px);border:1px solid var(--line);z-index:4}
+#fsPill button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid transparent;background:none;color:var(--ink);cursor:pointer;font-size:14px;display:flex;align-items:center;gap:6px}
+#fsPill button:hover{border-color:var(--cyan)}
+#stage.fs.fsmin #fsbar{display:none}
+#stage.fs.fsmin #fsPill{display:flex}
+#fsbar{align-items:center;flex-wrap:nowrap;width:min(760px,calc(100vw - 16px))}
+.fsmid{flex:1;min-width:0;display:flex;flex-direction:column}
+.fshead{display:flex;justify-content:space-between;align-items:center;padding:0 6px 3px;font-size:12px;color:var(--mute)}
+#fsDots i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#3a4170;margin-left:5px}
+#fsDots i.on{background:var(--hot)}
+#fsPages{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+#fsPages::-webkit-scrollbar{display:none}
+.fspg{flex:0 0 100%;min-width:0;scroll-snap-align:start;display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:center;padding:1px}
+#fsbar .fsnav{padding:0 6px;min-width:34px}
+#fsbar .fsfix{flex:none}
+.fsl{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:6px;font-size:12px;color:var(--mute);width:150px;padding:0 4px}
+.fsl output{color:var(--ink);font-variant-numeric:tabular-nums}
+.fsl input{grid-column:1/-1;width:100%;accent-color:var(--hot);height:22px}
+@media(max-width:600px){#fsbar{bottom:8px;flex-wrap:wrap;justify-content:space-between;row-gap:2px}.fsmid{order:5;flex-basis:100%}.fspg{gap:2px 6px}.fsl{width:calc(50% - 8px)}#fsbar button{padding:0 9px;min-height:38px}}
+#stage.fs .fsbtn,#stage.fs #hint{display:none}
 #hint{position:absolute;right:10px;bottom:8px;font-size:13px;color:var(--mute);pointer-events:none}
 </style>
 <main>
@@ -47,14 +76,30 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:14px;padding:0 1
   <div id="stage">
     <canvas id="cv"></canvas>
     <div id="stats"></div>
-    <div id="hint">Space pauses · 1 heat · 2 gas · 3 stars</div>
+    <div id="hint">Space pauses · 1–4 tools · F full screen</div>
+    <button id="fsB" class="fsbtn" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div id="fsbar" role="toolbar" aria-label="Full screen controls">
+      <button id="fsPause" class="fsfix">Pause</button>
+      <button id="fsPrev" class="fsnav" aria-label="Previous page"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="fsmid">
+        <div class="fshead"><span id="fsTitle"></span><span id="fsDots" aria-hidden="true"></span></div>
+        <div id="fsPages"></div>
+      </div>
+      <button id="fsNext" class="fsnav" aria-label="Next page"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button id="fsExit" class="fsfix">Exit</button>
+      <button id="fsHide" class="fsfix fsnav" aria-label="Hide controls" title="Hide controls"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    <div id="fsPill" role="toolbar" aria-label="Full screen controls, folded">
+      <button id="fsPill2">Pause</button>
+      <button id="fsShow" aria-label="Show controls">Controls <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 15l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
   </div>
 </section>
 
 <style>
 aside{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:12px;align-self:start}
 aside h2{font:600 15px/1.2 Sora,Inter,sans-serif;margin:0 0 6px;color:var(--cyan)}
-.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tools{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
 .tools button,.btns button{min-height:40px;border-radius:8px;border:1px solid var(--line);background:#151a36;cursor:pointer}
 .tools button[aria-pressed=true]{background:var(--hot);color:#140800;border-color:var(--hot);font-weight:600}
 .btns{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
@@ -87,14 +132,20 @@ textarea{width:100%;height:84px;font-size:13px;background:#070918;border:1px sol
 .tabs button[aria-selected=true]{background:#232a5c;color:var(--ink)}
 .tp{display:flex;flex-direction:column;gap:14px}
 .tp[hidden]{display:none}
+.btns3.two{grid-template-columns:repeat(2,1fr)}
+.cks.one{grid-template-columns:1fr}
 textarea{height:140px}
 .seglbl{margin:10px 0 4px}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 .seg button{min-height:38px;border-radius:8px;border:1px solid var(--line);background:#151a36;cursor:pointer;font-size:13px;padding:0 4px}
 .seg button[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#140800;font-weight:600}
 .resetnote{margin-top:8px}
+.sl input:disabled{opacity:.4}
 #restoreP:disabled{opacity:.45;cursor:default}
 button[data-armed]{background:var(--hot)!important;color:#140800;border-color:var(--hot)!important;font-weight:600}
+.fsgrp{margin-top:8px}
+.fsgrp b{display:block;font-size:13px;color:var(--cyan);font-weight:600;margin-bottom:2px}
+.fsgrp .cks{grid-template-columns:1fr 1fr}
 details summary{cursor:pointer;font:600 15px Sora,Inter,sans-serif;color:var(--cyan)}
 </style>
 <aside>
@@ -117,15 +168,17 @@ details summary{cursor:pointer;font:600 15px Sora,Inter,sans-serif;color:var(--c
         <button data-t="heat" aria-pressed="true">Heat</button>
         <button data-t="gas" aria-pressed="false">Gas</button>
         <button data-t="star" aria-pressed="false">Stars</button>
+        <button data-t="hole" aria-pressed="false">Black hole</button>
       </div>
       <div id="brushBox"></div>
     </div>
     <div>
       <h2>New field</h2>
-      <div class="btns3">
+      <div class="btns3 two">
         <button id="gNeb">Nebula</button>
         <button id="gStar">Starfield</button>
         <button id="gBar">Bar</button>
+        <button id="gBang">Big Bang</button>
       </div>
     </div>
     <div>
@@ -144,6 +197,7 @@ details summary{cursor:pointer;font:600 15px Sora,Inter,sans-serif;color:var(--c
         <button data-v="stars" aria-pressed="false">Each star</button>
         <button data-v="both" aria-pressed="false">Both</button>
       </div>
+      <div id="armSl"></div>
     </div>
     <div>
       <h2>Gas and heat</h2>
@@ -161,6 +215,12 @@ details summary{cursor:pointer;font:600 15px Sora,Inter,sans-serif;color:var(--c
       <div id="mixBox"></div>
       <div class="pals" id="mixPre"></div>
     </div>
+    <div>
+      <h2>Black holes</h2>
+      <p class="note">With spontaneous black holes on, the densest knots of gas sometimes collapse into one. When a hole's lifespan runs out it flickers, shrinks and bursts, throwing its mass back out as a hot shell.</p>
+      <div class="cks one" id="bhCks"></div>
+      <div id="bhSl"></div>
+    </div>
   </section>
   <section class="tp" role="tabpanel" id="tp-look" aria-labelledby="tab-look" hidden>
     <div>
@@ -172,6 +232,12 @@ details summary{cursor:pointer;font:600 15px Sora,Inter,sans-serif;color:var(--c
       <div id="dispSl"></div>
       <div class="cols" id="dispCol"></div>
       <div class="pals" id="pals"></div>
+    </div>
+    <div>
+      <h2>Full screen controls</h2>
+      <p class="note">Pick what the floating bar shows in full screen. Controls are grouped onto swipeable pages; Pause and Exit are always there.</p>
+      <div id="fsChoose"></div>
+      <div class="btns" style="margin-top:8px"><button id="fsDefault">Default layout</button><button id="fsTry">Try it</button></div>
     </div>
   </section>
   <section class="tp" role="tabpanel" id="tp-save" aria-labelledby="tab-save" hidden>
@@ -199,12 +265,14 @@ details summary{cursor:pointer;font:600 15px Sora,Inter,sans-serif;color:var(--c
 
 <script>
 {
-const W=200,H=200,N=W*H,MPS=0.01,GAS_MEAN=0.41;
+let W=200,H=200,N=W*H; // grid size: 200x200 normally, widened to the screen's shape in full screen
+const MPS=0.01,GAS_MEAN=0.41;
 const SL={
  brush:['Brush size',2,20,1,6],
  gravity:['Gravity strength',0,3,.05,1],
  gfreq:['Gravity frequency',.1,1,.05,1],
  vortexG:['Vortex gravity',0,10,.01,0,'sq'],
+ arms:['Spiral arms',1,8,1,4],
  vortexP:['Vortex pressure constant',0,3,.05,1],
  gasDiss:['Gas dissipation',0,.4,.005,.15],
  heatDiss:['Heat dissipation',0,.1,.001,.005],
@@ -213,9 +281,11 @@ const SL={
  starTemp:['Star temperature',0,3,.05,1],
  life:['Star lifespan',.1,5,.1,1],
  maxStars:['Max star count',50,3000,10,750],
+ bhLife:['Black hole lifespan',5,125,5,60],
+ bhChance:['Collapse chance',0,1,.01,.1,'sq'],
  speed:['Sim speed',1,6,1,2],
  opacity:['Gas opacity',0,1,.01,.85]};
-const CK={conserve:['Conserve mass',1],cull:['Cull red giants',1],wrap:['Wrap edges',0],
+const CK={bhSpont:['Spontaneous black holes',0],conserve:['Conserve mass',1],cull:['Cull red giants',1],wrap:['Wrap edges',0],
  showStats:['Stats',1],glow:['Star glow',0],showVec:['Vortex vectors',0],showQuad:['Quad tree',0],showContour:['Contours',0]};
 const COL={cVoid:['Space','#00000a'],cLow:['Cool gas','#2a38ff'],cHigh:['Warm gas','#ff26c8'],cHeat:['Hot gas','#ffb21f']};
 const PALS={Original:['#00000a','#2a38ff','#ff26c8','#ffb21f'],Emerald:['#010806','#0fa36a','#d4ff4a','#fff3b0'],Crimson:['#080104','#b0103a','#ff7a2a','#ffe9a0'],
@@ -226,6 +296,15 @@ const MIXP={Original:MIX.map(c=>c[3]),Even:[1,1,1,1,1,1,1],'Hot & young':[2,10,1
 const P={};for(const c of MIX)P['mix'+c[0]]=c[3];for(const k in SL)P[k]=SL[k][4];for(const k in CK)P[k]=!!CK[k][1];for(const k in COL)P[k]=COL[k][1];
 const isHex=v=>/^#[0-9a-f]{6}$/i.test(v);
 const VMODES=['center','stars','both'];P.vmode='center';
+// full-screen bar catalog: [id, page, label]; sliders and toggles take their labels from the panel
+const FS_PAGES=['Paint','New field','Settings','View'];
+const FSI=[['tool:heat','Paint','Heat'],['tool:gas','Paint','Gas'],['tool:star','Paint','Stars'],['tool:hole','Paint','Black hole'],['sl:brush','Paint'],['step','Paint','Step'],
+ ['gen:neb','New field','Nebula'],['gen:star','New field','Starfield'],['gen:bar','New field','Bar'],['gen:bang','New field','Big Bang'],['gen:flat','New field','Flat gas'],
+ ...['nova','vortexG','arms','gravity','speed','starTemp','life','maxStars','bhChance','bhLife','gfreq','vortexP','gasDiss','heatDiss','cooling'].map(k=>['sl:'+k,'Settings']),
+ ['vm:cycle','Settings','Vortex center'],...['bhSpont','wrap','conserve','cull'].map(k=>['tg:'+k,'Settings']),
+ ...['showStats','glow','showVec','showQuad','showContour'].map(k=>['tg:'+k,'View']),['pal:next','View','Next palette'],['sl:opacity','View']];
+const FSID=new Set(FSI.map(f=>f[0]));
+P.fsItems=['tool:heat','tool:gas','tool:star','tool:hole','gen:neb','gen:star','gen:bar','gen:bang','gen:flat','sl:nova','sl:vortexG','sl:arms','vm:cycle','tg:bhSpont','sl:bhChance','tg:showStats','tg:glow','pal:next'];
 const DEFAULTS=JSON.parse(JSON.stringify(P)); // the original default settings, for Reset to defaults
 let tool='heat',paused=false;
 
@@ -239,8 +318,11 @@ const ckHTML=ks=>ks.map(k=>`<label class="ck"><input type="checkbox" id="c_${k}"
 $('brushBox').innerHTML=slHTML(['brush']);
 $('speedBox').innerHTML=slHTML(['speed']);
 $('gravSl').innerHTML=slHTML(['gravity','gfreq','vortexG','vortexP']);
+$('armSl').innerHTML=slHTML(['arms']);
 $('gasSl').innerHTML=slHTML(['gasDiss','heatDiss','cooling']);
 $('starSl').innerHTML=slHTML(['starTemp','life','nova','maxStars']);
+$('bhCks').innerHTML=ckHTML(['bhSpont']);
+$('bhSl').innerHTML=slHTML(['bhChance','bhLife']);
 const TABS=['play','gas','stars','look','save'];let tab='play';
 function setTab(t,focus){if(!TABS.includes(t))return;tab=t;for(const n of TABS){const b=$('tab-'+n),on=n==t;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;$('tp-'+n).hidden=!on}
  if(t=='save')$('preset').value=JSON.stringify(P,null,1);
@@ -255,17 +337,21 @@ $('fieldCks').innerHTML=ckHTML(['conserve','cull','wrap']);
 $('dispCks').innerHTML=ckHTML(['showStats','glow','showVec','showQuad','showContour']);
 $('dispCol').innerHTML=Object.keys(COL).map(k=>`<label><input type="color" id="k_${k}">${COL[k][0]}</label>`).join('');
 $('pals').innerHTML=Object.keys(PALS).map(n=>{const c=PALS[n];return`<button data-p="${n}" style="background:linear-gradient(90deg,${c[0]},${c[1]} 40%,${c[2]} 72%,${c[3]})">${n}</button>`}).join('');
-const fmt=(k,v)=>isSq(k)?(v<.1?(+v).toFixed(3):v<1?(+v).toFixed(2):(+v).toFixed(1)):SL[k][3]>=1?String(v|0):(+v).toFixed(SL[k][3]<.001?4:SL[k][3]<.01?3:2);
+const fmt=(k,v)=>k=='bhChance'?(v<.01&&v>0?(v*100).toFixed(1):Math.round(v*100))+'%':k=='bhLife'?(v>=125?'Forever':v+' s'):isSq(k)?(v<.1?(+v).toFixed(3):v<1?(+v).toFixed(2):(+v).toFixed(1)):SL[k][3]>=1?String(v|0):(+v).toFixed(SL[k][3]<.001?4:SL[k][3]<.01?3:2);
 function syncUI(){
  for(const k in SL){$('s_'+k).value=isSq(k)?sqPos(k):P[k];$('o_'+k).textContent=fmt(k,P[k])}
  for(const k in CK)$('c_'+k).checked=P[k];
  for(const k in COL)$('k_'+k).value=P[k];
  syncMix();
  for(const b of $('vmode').children)b.setAttribute('aria-pressed',b.dataset.v==P.vmode);
+ $('s_arms').disabled=P.vmode=='stars';
+ $('s_bhChance').disabled=!P.bhSpont;
+ if(armsBuilt!==P.arms)buildCenter();
  $('preset').value=JSON.stringify(P,null,1);
+ buildFsChooser();buildFsBar();
 }
-for(const k in SL)$('s_'+k).addEventListener('input',e=>{P[k]=isSq(k)?sqVal(k,+e.target.value):+e.target.value;$('o_'+k).textContent=fmt(k,P[k])});
-for(const k in CK)$('c_'+k).addEventListener('change',e=>{P[k]=e.target.checked;if(k=='wrap')buildNbr()});
+for(const k in SL)$('s_'+k).addEventListener('input',e=>{P[k]=isSq(k)?sqVal(k,+e.target.value):+e.target.value;$('o_'+k).textContent=fmt(k,P[k]);refreshFs()});
+for(const k in CK)$('c_'+k).addEventListener('change',e=>{P[k]=e.target.checked;if(k=='wrap')buildNbr();if(k=='bhSpont')$('s_bhChance').disabled=!P.bhSpont;refreshFs()});
 for(const k in COL)$('k_'+k).addEventListener('input',e=>{P[k]=e.target.value;buildLut();$('preset').value=JSON.stringify(P,null,1)});
 $('pals').addEventListener('click',e=>{const c=PALS[e.target.dataset?.p];if(!c)return;Object.keys(COL).forEach((k,i)=>P[k]=c[i]);buildLut();syncUI()});
 const clsCol=['#9bb4ff','#c4d4ff','#ffffff','#fff4c0','#ffe066','#ffa040','#ff2a1a'];
@@ -277,19 +363,75 @@ function syncMix(){let tot=0;for(const c of MIX)tot+=P['mix'+c[0]];
   const pc=tot>0?w/tot*100:(c[0]=='M'?100:0);$('xo_'+c[0]).textContent=pc>=10?pc.toFixed(0)+'%':pc>=1?pc.toFixed(1)+'%':pc>0?pc.toFixed(2)+'%':'0%'}}
 for(const c of MIX)$('x_'+c[0]).addEventListener('input',e=>{const v=+e.target.value;P['mix'+c[0]]=+(v*v/100).toFixed(3);syncMix();$('preset').value=JSON.stringify(P,null,1)});
 $('mixPre').addEventListener('click',e=>{const w=MIXP[e.target.dataset?.m];if(!w)return;MIX.forEach((c,i)=>P['mix'+c[0]]=w[i]);syncMix();$('preset').value=JSON.stringify(P,null,1)});
+$('s_arms').addEventListener('input',buildCenter);
 $('vmode').addEventListener('click',e=>{const v=e.target.dataset?.v;if(VMODES.includes(v)){P.vmode=v;syncUI()}});
-function setTool(t){tool=t;for(const b of $('tools').children)b.setAttribute('aria-pressed',b.dataset.t==t)}
+let fsOn=false;
+function setFs(on){fsOn=on;stage.classList.toggle('fs',on);stage.classList.toggle('fsmin',on&&fsMin);
+ if(on){const r=stage.requestFullscreen?.();if(r&&r.catch)r.catch(()=>{})} // if the browser blocks it, the stage still fills the window
+ else if(document.fullscreenElement)document.exitFullscreen?.().catch?.(()=>{})
+ refit()}
+function toggleFs(){setFs(!fsOn)}
+// full screen: match the screen's shape, keeping at most ~1.5x the normal cell count so phones stay quick
+function fitGrid(){let nw=200,nh=200;if(fsOn){const a=innerWidth/Math.max(1,innerHeight),tot=Math.min(60000,40000*Math.max(a,1/a));
+  nw=Math.round(Math.sqrt(tot*a));nh=Math.round(tot/nw)}regrid(nw,nh)}
+let fitT=0;const refit=()=>{clearTimeout(fitT);fitT=setTimeout(fitGrid,120)};
+addEventListener('resize',()=>{if(fsOn)refit()});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&fsOn)setFs(false)});
+$('fsB').onclick=()=>setFs(true);$('fsExit').onclick=()=>setFs(false);$('fsPause').onclick=()=>setPause(!paused);
+// swipeable pages of controls; each control drives the matching panel control, so every side effect stays in one place
+const GENB={neb:'gNeb',star:'gStar',bar:'gBar',bang:'gBang',flat:'reset'};
+const fsLabel=([id,,lb])=>lb||(id.startsWith('sl:')?SL[id.slice(3)][0]:CK[id.slice(3)][0]);
+function buildFsChooser(){const on=new Set(P.fsItems);
+ $('fsChoose').innerHTML=FS_PAGES.map(pg=>`<div class="fsgrp"><b>${pg}</b><div class="cks">`+FSI.filter(f=>f[1]==pg).map(f=>`<label class="ck"><input type="checkbox" data-fs="${f[0]}"${on.has(f[0])?' checked':''}>${fsLabel(f)}</label>`).join('')+'</div></div>').join('')}
+$('fsChoose').addEventListener('change',e=>{const id=e.target.dataset?.fs;if(!id)return;const set=new Set(P.fsItems);e.target.checked?set.add(id):set.delete(id);
+ P.fsItems=FSI.map(f=>f[0]).filter(x=>set.has(x));buildFsBar()});
+$('fsDefault').onclick=()=>{P.fsItems=[...DEFAULTS.fsItems];buildFsChooser();buildFsBar()};
+$('fsTry').onclick=()=>setFs(true);
+function fsCtl(f){const [id]=f,[kind,k]=id.split(':');
+ if(kind=='sl'){const a=isSq(k)?'min="0" max="1000" step="1"':`min="${SL[k][1]}" max="${SL[k][2]}" step="${SL[k][3]}"`;
+  return `<label class="fsl">${SL[k][0]}<output data-o="${k}"></output><input type="range" data-sl="${k}" ${a}></label>`}
+ const lb=kind=='vm'?'Vortex':fsLabel(f);
+ return `<button data-fi="${id}">${lb}</button>`}
+let fsPage=0;
+function buildFsBar(){const on=new Set(P.fsItems),pages=FS_PAGES.map(pg=>[pg,FSI.filter(f=>f[1]==pg&&on.has(f[0]))]).filter(p=>p[1].length);
+ $('fsPages').innerHTML=pages.map(([pg,items])=>`<div class="fspg" data-pg="${pg}">${items.map(fsCtl).join('')}</div>`).join('')||'<div class="fspg" data-pg="Controls"></div>';
+ const n=$('fsPages').children.length;$('fsDots').innerHTML='<i></i>'.repeat(n);$('fsPrev').hidden=$('fsNext').hidden=n<2;
+ fsPage=Math.min(fsPage,n-1);requestAnimationFrame(()=>goFsPage(fsPage,true));refreshFs()}
+function goFsPage(i,instant){const c=$('fsPages'),n=c.children.length;if(!n)return;fsPage=(i+n)%n;
+ c.scrollTo({left:fsPage*c.clientWidth,behavior:instant?'auto':'smooth'});markFsPage()}
+function markFsPage(){const c=$('fsPages');[...$('fsDots').children].forEach((d,j)=>d.classList.toggle('on',j==fsPage));$('fsTitle').textContent=c.children[fsPage]?.dataset.pg||''}
+$('fsPages').addEventListener('scroll',()=>{const c=$('fsPages');const i=Math.round(c.scrollLeft/Math.max(1,c.clientWidth));if(i!=fsPage){fsPage=i;markFsPage()}},{passive:true});
+$('fsPrev').onclick=()=>goFsPage(fsPage-1);$('fsNext').onclick=()=>goFsPage(fsPage+1);
+// fold the bar into a small pill; starts folded on phones, then remembers the last choice
+let fsMin=matchMedia('(max-width:600px)').matches;try{const v=localStorage.getItem('starbirth-fsmin');if(v!==null)fsMin=v=='1'}catch{}
+function setFsMin(m){fsMin=m;stage.classList.toggle('fsmin',m);try{localStorage.setItem('starbirth-fsmin',m?'1':'0')}catch{}if(!m)requestAnimationFrame(()=>goFsPage(fsPage,true))}
+$('fsHide').onclick=()=>setFsMin(true);$('fsShow').onclick=()=>setFsMin(false);$('fsPill2').onclick=()=>setPause(!paused);
+function refreshFs(){const bar=$('fsPages');if(!bar)return;
+ for(const el of bar.querySelectorAll('[data-sl]')){const k=el.dataset.sl;el.value=$('s_'+k).value;el.disabled=$('s_'+k).disabled}
+ for(const o of bar.querySelectorAll('[data-o]'))o.textContent=fmt(o.dataset.o,P[o.dataset.o]);
+ for(const b of bar.querySelectorAll('[data-fi]')){const [kind,k]=b.dataset.fi.split(':');
+  if(kind=='tool')b.setAttribute('aria-pressed',tool==k);
+  else if(kind=='tg')b.setAttribute('aria-pressed',!!P[k]);
+  else if(kind=='vm')b.textContent='Vortex: '+{center:'center',stars:'stars',both:'both'}[P.vmode]}}
+$('fsPages').addEventListener('input',e=>{const k=e.target.dataset?.sl;if(!k)return;const p=$('s_'+k);p.value=e.target.value;p.dispatchEvent(new Event('input'))});
+$('fsPages').addEventListener('click',e=>{const id=e.target.closest('[data-fi]')?.dataset.fi;if(!id)return;const [kind,k]=id.split(':');
+ if(kind=='tool')setTool(k);else if(kind=='gen')$(GENB[k]).click();else if(id=='step'){setPause(true);step()}
+ else if(kind=='tg')$('c_'+k).click();
+ else if(kind=='vm'){P.vmode=VMODES[(VMODES.indexOf(P.vmode)+1)%3];syncUI()}
+ else if(kind=='pal'){const names=Object.keys(PALS),cur=names.findIndex(n=>PALS[n].every((c,i)=>c==P[Object.keys(COL)[i]]));$('pals').querySelector(`[data-p="${names[(cur+1)%names.length]}"]`).click()}
+ refreshFs()});
+function setTool(t){tool=t;for(const b of $('tools').children)b.setAttribute('aria-pressed',b.dataset.t==t);refreshFs()}
 $('tools').addEventListener('click',e=>{const t=e.target.dataset?.t;if(t)setTool(t)});
-function setPause(p){paused=p;$('pauseB').textContent=p?'Resume':'Pause'}
+function setPause(p){paused=p;$('pauseB').textContent=$('fsPause').textContent=$('fsPill2').textContent=p?'Resume':'Pause'}
 $('pauseB').onclick=()=>setPause(!paused);
 $('stepB').onclick=()=>{setPause(true);step()};
 addEventListener('keydown',e=>{if(e.target.tagName=='TEXTAREA'||e.target.tagName=='INPUT'&&!/checkbox|range|color/.test(e.target.type))return;
- if(e.code=='Space'){e.preventDefault();setPause(!paused)}else if(e.key=='1')setTool('heat');else if(e.key=='2')setTool('gas');else if(e.key=='3')setTool('star')});
+ if(e.code=='Space'){e.preventDefault();setPause(!paused)}else if(e.key=='1')setTool('heat');else if(e.key=='2')setTool('gas');else if(e.key=='3')setTool('star');else if(e.key=='4')setTool('hole');else if(e.key=='f'||e.key=='F')toggleFs();else if(e.key=='Escape'&&fsOn)setFs(false)});
 
 /* ---------- fields ---------- */
-const gas=new Float32Array(N),heat=new Float32Array(N),vx=new Float32Array(N),vy=new Float32Array(N),
+let gas=new Float32Array(N),heat=new Float32Array(N),vx=new Float32Array(N),vy=new Float32Array(N),
  dens=new Float32Array(N),wx=new Float32Array(N),wy=new Float32Array(N),sw=new Float32Array(N),hb=new Float32Array(N),hw=new Float32Array(N),t1=new Float32Array(N),t2=new Float32Array(N);
-const nL=new Int32Array(N),nR=new Int32Array(N),nU=new Int32Array(N),nD=new Int32Array(N);
+let nL=new Int32Array(N),nR=new Int32Array(N),nU=new Int32Array(N),nD=new Int32Array(N);
 function buildNbr(){const w=P.wrap;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;
  nL[i]=y*W+(x>0?x-1:w?W-1:0);nR[i]=y*W+(x<W-1?x+1:w?0:W-1);
  nU[i]=(y>0?y-1:w?H-1:0)*W+x;nD[i]=(y<H-1?y+1:w?0:H-1)*W+x}}
@@ -323,7 +465,8 @@ function fbm(oct,base){
    out[y*W+x]+=amp*((a+(b-a)*fx)*(1-fy)+(c+(d-c)*fx)*fy)}
   tot+=amp;amp*=.6}
  for(let i=0;i<N;i++)out[i]/=tot;return out}
-function clearAll(){gas.fill(0);heat.fill(0);vx.fill(0);vy.fill(0);stars=[];flashes=[];tick=0}
+let holes=[];
+function clearAll(){gas.fill(0);heat.fill(0);vx.fill(0);vy.fill(0);stars=[];flashes=[];holes=[];tick=0}
 // star masses: lognormal, mostly red dwarfs, few hot stars
 function imf(){let tot=0;for(const c of MIX)tot+=Math.max(0,P['mix'+c[0]]);
  let c=MIX[6];if(tot>0){let r=rnd()*tot;for(const x of MIX){r-=Math.max(0,P['mix'+x[0]]);if(r<0){c=x;break}}}
@@ -343,25 +486,44 @@ const gens={
  flat(){gas.fill(GAS_MEAN)},
  neb(){const a=fbm(4,64),f=grain();for(let i=0;i<N;i++)gas[i]=Math.max(0,1+1.5*(a[i]-.5)+.9*(f[i]-.5));normGas(GAS_MEAN)},
  star(){gens.neb();for(let i=0;i<N;i++)gas[i]*=.7;for(let k=0;k<400;k++){const s=addStar(rnd()*W,rnd()*H,imf());s.age=rnd()*s.life*.9}},
+ // the field starts as a small, lumpy, white-hot fireball; space then stretches it out (see step)
+ bang(){const cx=W/2,cy=H/2,n=4+Math.floor(rnd()*4),bl=[];
+  // several off-center hot lumps of random size, weight and heat, so every Big Bang comes out lopsided
+  for(let k=0;k<n;k++){const a=rnd()*6.283,r=rnd()*K.bbSpread;bl.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r,3+rnd()*4,.4+rnd()*1.2,.5+rnd()])}
+  const fine=fbm(3,8);
+  for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){let g=0,h=0;
+   for(const [bx,by,sg,wt,ht] of bl){const d2=(x+.5-bx)**2+(y+.5-by)**2,e=wt*Math.exp(-d2/(2*sg*sg));g+=e;h+=e*ht}
+   g*=.8+.4*fine[i];gas[i]=g;t2[i]=g>1e-9?h/g:1}
+  normGas(GAS_MEAN);for(let i=0;i<N;i++)heat[i]=gas[i]*K.bbT*t2[i];
+  // a veined, web-like seed pattern (ridged noise at two scales), worked into the gas gradually as it cools
+  const a=fbm(5,56),b=fbm(4,22),rg=v=>{const r=1-Math.abs(2*v-1);return r*r*r};prim=new Float32Array(N);let m=0,q=0;
+  for(let i=0;i<N;i++){prim[i]=.65*rg(a[i])+.35*rg(b[i]);m+=prim[i]}m/=N;for(let i=0;i<N;i++){prim[i]-=m;q+=prim[i]*prim[i]}q=Math.sqrt(q/N)||1;for(let i=0;i<N;i++)prim[i]/=q},
  bar(){const n=fbm(4,48),f=grain(),cx=W/2,cy=H/2,a=0.5,ca=Math.cos(a),sa=Math.sin(a);
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const dx=x-cx,dy=y-cy,u=dx*ca+dy*sa,v=-dx*sa+dy*ca,i=y*W+x;
    gas[i]=(Math.exp(-((u/(W*.33))**2+(v/(H*.08))**2)*1.6)*1.3+.12)*(.6+.8*n[i])*(.8+.4*f[i]);
    vx[i]=-dy*.01;vy[i]=dx*.01}
   normGas(GAS_MEAN)}};
-function generate(g){lastGen=g;seed=(Math.random()*4294967296)>>>0;clearAll();gens[g]();recountMass()}
-function recountMass(){let g=0;for(let i=0;i<N;i++)g+=gas[i];let sm=0;for(const s of stars)sm+=s.m;totalMass=g+sm*MPS}
-$('gNeb').onclick=()=>generate('neb');$('gStar').onclick=()=>generate('star');$('gBar').onclick=()=>generate('bar');
+let bangOn=false,prim=null;
+const smooth=(a,b,t)=>{const x=Math.min(1,Math.max(0,(t-a)/(b-a)));return x*x*(3-2*x)};
+function stretch(f){const cx=W/2,cy=H/2;let g0=0,g1=0;
+ for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){const px=cx+(x+.5-cx)/f-.5,py=cy+(y+.5-cy)/f-.5;
+  if(px<0||py<0||px>W-1||py>H-1){t1[i]=0;t2[i]=0}else{t1[i]=samp(gas,px,py);t2[i]=samp(heat,px,py)}g0+=gas[i];g1+=t1[i]}
+ const k=g1>0?g0/g1:1;for(let i=0;i<N;i++){gas[i]=t1[i]*k;heat[i]=t2[i]*k}}
+function generate(g){lastGen=g;bangOn=g=='bang';seed=(Math.random()*4294967296)>>>0;clearAll();gens[g]();recountMass()}
+const holeMass=()=>{let h=0;for(const b of holes)h+=b.m;return h};
+function recountMass(){let g=0;for(let i=0;i<N;i++)g+=gas[i];let sm=0;for(const s of stars)sm+=s.m;totalMass=g+sm*MPS+holeMass()}
+$('gNeb').onclick=()=>generate('neb');$('gStar').onclick=()=>generate('star');$('gBar').onclick=()=>generate('bar');$('gBang').onclick=()=>generate('bang');
 $('reset').onclick=()=>generate('flat');
 
 /* ---------- simulation ---------- */
-const K={sa:3,capD:.9,arms:4,pitch:3,cps:.004,gth:.42,gw:.06,ctf:1.5,ct:.1,cg:.004,crs:25,crc:8,cro:90,cm:.15,wR:14,wr0:2,vdamp:.92,heatTool:8,gasTool:4,hmixOn:4,boost:10,hwide:6,tform:3,rcSat:1,hmix:.04,novaRmax:30,novaGrow:3,flashLife:90,sig:.8,hblur:1,lifeCap:3000,gblur:8,G:.19,PV:.075,VG:1,PH:.06,damp:.8,vmax:.9,thr:.55,rate:.0011,hmax:20,lum:.03,novaHeat:16000,novaPush:.25,heatShow:.65,radCool:.0015,glow:.06,tempScale:4};
+const K={bhWarn:180,bhBurstRmax:45,bhBurstGrow:1.2,bhBurstHeat:60,bhBurstPush:1.2,bhMax:6,bhEvery:30,bhTries:200,bhDense:1.2,bhSpScale:.4,bhGap:20,bhR0:1.3,bhRg:.12,bhG:.2,bhSoft:4,bhSpin:.7,bhReach:26,bhEat:.25,bhHeat:30,bhS:.25,bhM0:20,bbR:2.5,bbV:0,bbT:40,bbNoise:.8,bbCool:.012,bbE:.0068,bbP1:900,bbG0:200,bbG1:1100,bbI0:150,bbI1:900,bbIA:.0022,bbF0:550,bbF1:2400,bbEnd:2400,bbHubT:600,bbSpread:15,bbCoolT:900,sa:3,capD:.9,pitch:3,cps:.004,gth:.42,gw:.06,ctf:1.5,ct:.1,cg:.004,crs:25,crc:8,cro:90,cm:.15,wR:14,wr0:2,vdamp:.92,heatTool:8,gasTool:4,hmixOn:4,boost:10,hwide:6,tform:3,rcSat:1,hmix:.04,novaRmax:30,novaGrow:3,flashLife:90,sig:.8,hblur:1,lifeCap:3000,gblur:8,G:.19,PV:.075,VG:1,PH:.06,damp:.8,vmax:.9,thr:.55,rate:.0011,hmax:20,lum:.03,novaHeat:16000,novaPush:.25,heatShow:.65,radCool:.0015,glow:.06,tempScale:4};
 function blur(src,dst,passes){
  let a=src;for(let p=0;p<passes;p++){
   for(let i=0;i<N;i++)t1[i]=(a[nL[i]]+2*a[i]+a[nR[i]])*.25;
   for(let i=0;i<N;i++)dst[i]=(t1[nU[i]]+2*t1[i]+t1[nD[i]])*.25;a=dst}}
 // donor-cell finite-volume advection: conserves mass, compresses where flows converge,
 // spreads where they diverge; outflow is capped so no cell goes negative
-const fxF=new Float32Array(N),fyF=new Float32Array(N),scl=new Float32Array(N);
+let fxF=new Float32Array(N),fyF=new Float32Array(N),scl=new Float32Array(N);
 function faces(){
  for(let i=0;i<N;i++){const R=nR[i],D=nD[i];fxF[i]=R==i?0:(vx[i]+vx[R])*.5;fyF[i]=D==i?0:(vy[i]+vy[D])*.5}
  for(let i=0;i<N;i++){const L=nL[i],U=nU[i];let o=(fxF[i]>0?fxF[i]:0)+(fyF[i]>0?fyF[i]:0);
@@ -376,10 +538,11 @@ let wOn=false;
 // that difference in speed winds rings and outflows into spiral arms, and crowded stars add up to big eddies
 // center vortex: a fixed point at the middle of the field that spins the gas (fast near the middle,
 // slower outward, so infalling gas winds into arms) and pulls it inward; a slight four-way unevenness seeds four arms
-const spE=new Float32Array(N),spA=new Float32Array(N),spM=new Float32Array(N),rdM=new Float32Array(N),tnX=new Float32Array(N),tnY=new Float32Array(N),rdX=new Float32Array(N),rdY=new Float32Array(N);
-function buildCenter(){const cx=W/2,cy=H/2,rs=K.crs,ro=K.cro;
+let spE=new Float32Array(N),spA=new Float32Array(N),spM=new Float32Array(N),rdM=new Float32Array(N),tnX=new Float32Array(N),tnY=new Float32Array(N),rdX=new Float32Array(N),rdY=new Float32Array(N);
+let armsBuilt=null;
+function buildCenter(){armsBuilt=P.arms;const cx=W/2,cy=H/2,rs=K.crs,ro=K.cro;
  for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){const dx=x+.5-cx,dy=y+.5-cy,r=Math.hypot(dx,dy)||1e-6,th=Math.atan2(dy,dx),out=1/(1+(r/ro)**4);
-  const T=r/(r+K.crc)*out,F=2*rs*r/(r*r+rs*rs)*out;spA[i]=K.arms*th-K.pitch*Math.log(r+1);spE[i]=out*Math.min(1,r/12);
+  const T=r/(r+K.crc)*out,F=2*rs*r/(r*r+rs*rs)*out;spA[i]=P.arms*th-K.pitch*Math.log(r+1);spE[i]=out*Math.min(1,r/12);
   rdM[i]=F;tnX[i]=-dy/r*T;tnY[i]=dx/r*T;rdX[i]=-dx/r*F;rdY[i]=-dy/r*F}}
 let wk=null,spPh=0; // precomputed whirl kernel: offsets and tangential weights
 function starWhirl(VW){
@@ -408,6 +571,40 @@ function swirl(f){const w=P.wrap;
   const o=cr(cr(f[r0+c0],f[r0+c1],f[r0+c2],f[r0+c3],fx),cr(f[r1+c0],a1,b1,f[r1+c3],fx),cr(f[r2+c0],a2,b2,f[r2+c3],fx),cr(f[r3+c0],f[r3+c1],f[r3+c2],f[r3+c3],fx),fy);
   sw[i]=o<lo?lo:o>hi?hi:o}
  f.set(sw)}
+// black holes: pull gas and stars in with a spin (an accretion swirl), swallow whatever crosses the edge,
+// and heat the infalling gas; they grow as they feed, and their mass still counts toward the total
+const holeR=b=>(K.bhR0+K.bhRg*Math.sqrt(b.m))*(1-.6*(b.dy||0));
+const newHole=(x,y,m)=>({x,y,m,feed:0,age:0,lr:.8+.4*Math.random(),dy:0});
+const holeLife=b=>P.bhLife>=125?Infinity:P.bhLife*120*b.lr;
+// a dying hole bursts: all its mass comes back out as a hot, fast shell that slams into the gas around it
+function holeBurst(b){const e=b.m,R=Math.min(K.bhBurstRmax,6+K.bhBurstGrow*Math.sqrt(e));
+ splat(gas,b.x,b.y,R*.3,e);splat(heat,b.x,b.y,R*.45,e*K.bhBurstHeat);
+ const RR=Math.ceil(R*1.7),w2=R*R,cx=Math.round(b.x),cy=Math.round(b.y);
+ for(let dy=-RR;dy<=RR;dy++)for(let dx=-RR;dx<=RR;dx++){const ox=cx+dx-b.x,oy=cy+dy-b.y,d2=ox*ox+oy*oy;if(d2<.25||d2>RR*RR)continue;const i=cellIdx(cx+dx,cy+dy);if(i<0)continue;
+  const d=Math.sqrt(d2),k=K.bhBurstPush*Math.exp(-d2/w2)*Math.min(1,d/3)/d;vx[i]+=ox*k;vy[i]+=oy*k}
+ flashes.push({x:b.x,y:b.y,t:0,r:R*1.6,big:1})}
+function holeAge(){const keep=[];
+ for(const b of holes){b.age++;const L=holeLife(b),left=L-b.age;b.dy=left<K.bhWarn?Math.min(1,1-left/K.bhWarn):0;
+  if(b.age>=L){holeBurst(b);continue}keep.push(b)}holes=keep}
+function holeSpawn(){if(holes.length>=K.bhMax||tick%K.bhEvery)return;let best=-1,bg=0;
+ for(let k=0;k<K.bhTries;k++){const i=(Math.random()*N)|0;if(gas[i]>bg){bg=gas[i];best=i}}
+ if(bg<K.bhDense||Math.random()>P.bhChance*K.bhSpScale)return;const x=best%W+.5,y=((best/W)|0)+.5;
+ for(const b of holes)if(Math.hypot(b.x-x,b.y-y)<K.bhGap)return;
+ const m=takeGas(Math.round(x),Math.round(y),3,K.bhM0);if(m>1)holes.push(newHole(x,y,m))}
+function holePull(){const vm=K.vmax;
+ for(const b of holes){const re=holeR(b),R=Math.min(60,K.bhReach+re*3),st=K.bhG*Math.sqrt(b.m),cx=Math.round(b.x),cy=Math.round(b.y);
+  for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const ox=cx+dx-b.x,oy=cy+dy-b.y,d2=ox*ox+oy*oy;if(d2>R*R||d2<.01)continue;const i=cellIdx(cx+dx,cy+dy);if(i<0)continue;
+   const d=Math.sqrt(d2),f=1-d/R,a=st*f*f/(d2+K.bhSoft),ux=-ox/d,uy=-oy/d;
+   let p=vx[i]+a*(ux-K.bhSpin*uy),q=vy[i]+a*(uy+K.bhSpin*ux);const sp=p*p+q*q;if(sp>vm*vm){const k=vm/Math.sqrt(sp);p*=k;q*=k}vx[i]=p;vy[i]=q}}}
+function holeEat(){for(const b of holes){if(b.dy>0){b.feed*=.95;continue} // dying holes stop feeding
+ const re=holeR(b),R=Math.ceil(re),cx=Math.round(b.x),cy=Math.round(b.y);let took=0;
+  for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const ox=cx+dx-b.x,oy=cy+dy-b.y;if(ox*ox+oy*oy>re*re)continue;const i=cellIdx(cx+dx,cy+dy);if(i<0)continue;
+   const t=gas[i]*K.bhEat;gas[i]-=t;took+=t;heat[i]*=1-K.bhEat}
+  b.m+=took;b.feed=b.feed*.97+took;if(took>0)splat(heat,b.x,b.y,re*1.8,took*K.bhHeat)}}
+function holeStar(s){for(const b of holes){const dx=b.x-s.x,dy=b.y-s.y,d=Math.hypot(dx,dy)||1e-6,re=holeR(b);
+  if(d<re){b.m+=s.m*MPS;b.feed+=s.m*MPS*4;return true}
+  const R=Math.min(60,K.bhReach+re*3);if(d<R){const v=Math.min(.6,K.bhS*Math.sqrt(b.m)/(d+2));s.x+=(dx/d-K.bhSpin*dy/d)*v*.6;s.y+=(dy/d+K.bhSpin*dx/d)*v*.6}}
+ return false}
 function step(){
  tick++;
  blur(gas,dens,K.gblur);blur(heat,hb,K.hblur);
@@ -418,7 +615,8 @@ function step(){
  if(VC){spPh+=K.cps;for(let i=0;i<N;i++)spM[i]=spE[i]*Math.cos(spA[i]-spPh)} // spiral density wave: four slowly turning arms that draw gas toward themelse if(wOn){wx.fill(0);wy.fill(0);wOn=false}if(K.hmix)blur(heat,hw,K.hwide);
  for(let i=0;i<N;i++)t2[i]=gas[i]*gas[i];blur(t2,t2,1);
  gAcc+=P.gfreq;const doG=gAcc>=1;if(doG)gAcc-=1;
- const G=doG?P.gravity*K.G/P.gfreq:0,PV=P.vortexP*K.PV,PH=K.PH,dm=K.damp,vm=K.vmax*K.vmax;
+ const rP=bangOn?smooth(0,K.bbP1,tick):1,rG=bangOn?smooth(K.bbG0,K.bbG1,tick):1; // Big Bang: pressure and gravity fade in smoothly
+ const G=doG?P.gravity*K.G/P.gfreq*rG:0,PV=P.vortexP*K.PV*rP,PH=K.PH*rP,dm=K.damp,vm=K.vmax*K.vmax;
  for(let i=0;i<N;i++){
   // isotropic (Sobel-weighted) gradient so swirls don't lock to the grid axes
   const r_=nR[i],l_=nL[i],u_=nU[i],d_=nD[i];
@@ -431,27 +629,38 @@ function step(){
   const fy=(VC?VC*(cf*(rdY[i]+K.ctf*tnY[i]*rdM[i])+K.sa*(spM[d_]-spM[u_])):0)+Gl*dDy-PV*(t2[nD[i]]-t2[nU[i]])*.5-PH*(hb[nD[i]]-hb[nU[i]])*.5;
   let a=(vx[i]+fx)*dm,b=(vy[i]+fy)*dm;const sp=a*a+b*b;if(sp>vm){const k=K.vmax/Math.sqrt(sp);a*=k;b*=k}
   vx[i]=a;vy[i]=b}
+ if(holes.length)holePull();
  blur(vx,vx,1);blur(vy,vy,1);
+ if(bangOn&&tick<K.bbHubT)stretch(1+K.bbE*(1-tick/K.bbHubT)); // Big Bang: space itself stretches, so the fireball grows evenly to fill the field
  faces();advect(gas,t1);advect(heat,t2);if(VW){swirl(t1);swirl(t2)}
- const gd=P.gasDiss,hd=P.heatDiss,cool=1-P.cooling,rc=K.radCool;
+ let cool=1-P.cooling;const gd=P.gasDiss,hd=P.heatDiss,rc=K.radCool;
+ if(bangOn){ // Big Bang: fast cooling while the fireball expands, then small ripples that gravity grows into a web
+  if(tick<K.bbCoolT)cool-=K.bbCool*(1-tick/K.bbCoolT);
+  if(prim&&prim.length==N&&tick>K.bbI0&&tick<K.bbI1){const a=K.bbIA*Math.sin(Math.PI*(tick-K.bbI0)/(K.bbI1-K.bbI0)); // the web pattern fades in a little every tick
+   for(let i=0;i<N;i++){const v=t1[i]*(1+a*prim[i]);t1[i]=v>0?v:0}}
+  if(tick>K.bbEnd){bangOn=false;prim=null}}
  for(let i=0;i<N;i++){const g=t1[i],h=t2[i];
   let d=gd+(hw[i]>K.hmixOn?K.hmix*(hw[i]-K.hmixOn):0);if(d>.9)d=.9; // gas in and around very hot regions churns and mixes
   gas[i]=g+d*((t1[nL[i]]+t1[nR[i]]+t1[nU[i]]+t1[nD[i]])*.25-g);
   heat[i]=(h+hd*((t2[nL[i]]+t2[nR[i]]+t2[nU[i]]+t2[nD[i]])*.25-h))*(cool-rc*Math.min(gas[i],K.rcSat))}
+ if(holes.length){holeEat();holeAge()}
+ if(P.bhSpont)holeSpawn();
  let sm=0;for(const s of stars)sm+=s.m;
- if(P.conserve){if(tick%4==0){let g=0;for(let i=0;i<N;i++)g+=gas[i];const tgt=Math.max(0,totalMass-sm*MPS);if(g>0){const k=tgt/g;for(let i=0;i<N;i++)gas[i]*=k}}}
- else{let g=0;for(let i=0;i<N;i++)g+=gas[i];totalMass=g+sm*MPS}
+ if(P.conserve){if(tick%4==0){let g=0;for(let i=0;i<N;i++)g+=gas[i];const tgt=Math.max(0,totalMass-sm*MPS-holeMass());if(g>0){const k=tgt/g;for(let i=0;i<N;i++)gas[i]*=k}}}
+ else{let g=0;for(let i=0;i<N;i++)g+=gas[i];totalMass=g+sm*MPS+holeMass()}
  // star formation in dense, not-too-hot gas
- if(stars.length<P.maxStars){
+ const fr=bangOn?smooth(K.bbF0,K.bbF1,tick):1; // Big Bang: star formation kindles gradually
+ if(stars.length<P.maxStars&&fr>0){
   for(let k=0;k<400;k++){const i=(Math.random()*N)|0,g=gas[i];
    if(g<K.thr||heat[i]>K.hmax||heat[i]>K.tform*g)continue; // no stars in hot gas
-   const ex=g-K.thr;if(Math.random()>K.rate*ex*20*(1+K.boost*ex*ex))continue; // dense knots ignite fast
+   const ex=g-K.thr;if(Math.random()>fr*K.rate*ex*20*(1+K.boost*ex*ex))continue; // dense knots ignite fast
    const x=i%W,y=(i/W)|0,m=imf();takeGas(x,y,2,m*MPS);
    addStar(x+Math.random()-.5,y+Math.random()-.5,m);
    if(stars.length>=P.maxStars)break}}
  const st=P.starTemp,keep=[];
  for(const s of stars){
   s.age++;
+  if(holes.length&&holeStar(s))continue; // swallowed
   if(wOn){s.x+=samp(wx,s.x,s.y);s.y+=samp(wy,s.x,s.y);if(P.wrap){s.x=((s.x%W)+W)%W;s.y=((s.y%H)+H)%H}else{s.x=Math.min(W-1,Math.max(0,s.x));s.y=Math.min(H-1,Math.max(0,s.y))}}
   const tt=s.T/5800,lum=s.giant?.5:Math.min(30,tt*tt*tt*tt);
   splat(heat,s.x,s.y,s.giant?2:1.3,K.lum*lum*st);
@@ -473,13 +682,14 @@ function step(){
 const cv=$('cv'),ctx=cv.getContext('2d'),stage=$('stage');
 let ptr=null,starTick=0;
 function toGrid(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}}
-stage.addEventListener('pointerdown',e=>{stage.setPointerCapture(e.pointerId);ptr=toGrid(e)});
+stage.addEventListener('pointerdown',e=>{if(e.target.closest('button,#fsbar,#fsPill'))return;stage.setPointerCapture(e.pointerId);ptr=toGrid(e);
+ if(tool=='hole'){holes.push(newHole(ptr.x,ptr.y,K.bhM0));totalMass+=K.bhM0}});
 stage.addEventListener('pointermove',e=>{if(ptr)ptr=toGrid(e)});
 const up=()=>ptr=null;stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
 // tools follow the cursor path, so fast drags leave unbroken strokes
 let prevPt=null;
 function applyTool(){
- if(!ptr){prevPt=null;return}
+ if(!ptr||tool=='hole'){prevPt=null;return}
  const r=P.brush,a=prevPt||ptr,dx=ptr.x-a.x,dy=ptr.y-a.y,L=Math.hypot(dx,dy);
  if(tool=='heat'){ // carves a cavity: strong heat along the stroke
   const n=Math.max(1,Math.ceil(L/2)),amt=r*r*K.heatTool/n;
@@ -496,7 +706,24 @@ function applyTool(){
 let toolAcc=0;
 
 /* ---------- rendering ---------- */
-const off=document.createElement('canvas');off.width=W;off.height=H;const octx=off.getContext('2d');const img=octx.createImageData(W,H);
+const off=document.createElement('canvas');off.width=W;off.height=H;const octx=off.getContext('2d');let img=octx.createImageData(W,H);
+// reallocate every grid-sized array for the current W,H
+function alloc(){const F=()=>new Float32Array(N),I=()=>new Int32Array(N);
+ gas=F();heat=F();vx=F();vy=F();dens=F();wx=F();wy=F();sw=F();hb=F();hw=F();t1=F();t2=F();
+ nL=I();nR=I();nU=I();nD=I();fxF=F();fyF=F();scl=F();
+ spE=F();spA=F();spM=F();rdM=F();tnX=F();tnY=F();rdX=F();rdY=F();
+ off.width=W;off.height=H;img=octx.createImageData(W,H);buildNbr();armsBuilt=null}
+// move the simulation onto a new grid size, keeping the old field centered;
+// new area continues the existing gas (tiled), and shrinking crops the edges
+function regrid(nw,nh){if(nw==W&&nh==H)return;
+ const ow=W,oh=H,og=gas,oht=heat,ovx=vx,ovy=vy;W=nw;H=nh;N=W*H;alloc();
+ const ox=Math.floor((W-ow)/2),oy=Math.floor((H-oh)/2);
+ for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){const sx=x-ox,sy=y-oy,inside=sx>=0&&sy>=0&&sx<ow&&sy<oh;
+  const j=(((sy%oh)+oh)%oh)*ow+(((sx%ow)+ow)%ow);gas[i]=og[j];heat[i]=inside?oht[j]:0;if(inside){vx[i]=ovx[j];vy[i]=ovy[j]}}
+ blur(gas,gas,1); // soften seams where the copied gas meets
+ const sh=o=>{o.x+=ox;o.y+=oy;return o.x>=0&&o.y>=0&&o.x<W&&o.y<H};
+ stars=stars.filter(sh);holes=holes.filter(sh);flashes=flashes.filter(sh);
+ buildCenter();recountMass()}
 const ramp=new Float32Array(256*3);let VR=0,VG_=0,VB=0,MR=0,MG=0,MB=0;
 const hexRGB=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const mix=(a,b,f)=>a.map((v,i)=>v+(b[i]-v)*f);
@@ -545,33 +772,43 @@ function draw(){
    ctx.fillStyle=g;ctx.beginPath();ctx.arc(f.x*sx,f.y*sy,R,0,6.283);ctx.fill()}
   ctx.globalCompositeOperation='source-over';
  }else{
-  for(const f of flashes){const k=f.t/K.flashLife;ctx.fillStyle=`rgba(205,205,215,${(.42*(1-k)).toFixed(3)})`;ctx.beginPath();ctx.arc(f.x*sx,f.y*sy,f.r*sx*(.75+.25*k),0,6.283);ctx.fill()}
+  for(const f of flashes){const k=f.t/K.flashLife;
+   if(f.big){const R=f.r*sx*(.3+.9*k);ctx.fillStyle=`rgba(225,235,255,${(.55*(1-k)).toFixed(3)})`;ctx.beginPath();ctx.arc(f.x*sx,f.y*sy,R,0,6.283);ctx.fill();
+    ctx.strokeStyle=`rgba(200,225,255,${(.9*(1-k)).toFixed(3)})`;ctx.lineWidth=Math.max(1.5,sx*1.2);ctx.beginPath();ctx.arc(f.x*sx,f.y*sy,R*1.05,0,6.283);ctx.stroke();continue}
+   ctx.fillStyle=`rgba(205,205,215,${(.42*(1-k)).toFixed(3)})`;ctx.beginPath();ctx.arc(f.x*sx,f.y*sy,f.r*sx*(.75+.25*k),0,6.283);ctx.fill()}
   const ds=Math.max(1.5,sx*.85);
   for(const s of stars){ctx.fillStyle=s.giant?'#ff5a3a':CLS[clsOf(s.T)][2];const z=s.giant?ds*1.6:ds*(s.m>=2?1.4:1);ctx.fillRect(s.x*sx-z/2,s.y*sy-z/2,z,z)}
  }
  if(P.showQuad){ctx.strokeStyle='rgba(255,138,61,.45)';ctx.lineWidth=1;ctx.beginPath();quad(stars,0,0,W,H,0);ctx.stroke()}
- if(ptr){ctx.strokeStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.arc(ptr.x*sx,ptr.y*sy,P.brush*sx,0,6.283);ctx.stroke()}
+ if(holes.length)drawHoles(sx,sy);
+ if(ptr&&tool!='hole'){ctx.strokeStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.arc(ptr.x*sx,ptr.y*sy,P.brush*sx,0,6.283);ctx.stroke()}
  function quad(list,x,y,w,h,dep){ctx.rect(x*sx,y*sy,w*sx,h*sy);if(list.length<=4||dep>7)return;
   const hw=w/2,hh=h/2,q=[[],[],[],[]];for(const s of list)q[(s.x>=x+hw?1:0)+(s.y>=y+hh?2:0)].push(s);
   quad(q[0],x,y,hw,hh,dep+1);quad(q[1],x+hw,y,hw,hh,dep+1);quad(q[2],x,y+hh,hw,hh,dep+1);quad(q[3],x+hw,y+hh,hw,hh,dep+1)}
 }
+function drawHoles(sx,sy){for(const b of holes){const re=holeR(b)*sx,x=b.x*sx,y=b.y*sy,d=b.dy,fl=d?(.55+.45*Math.sin(b.age*.9)):1,glow=Math.min(1,(.35+b.feed*.08)*(1-d)+d*fl);
+  const c0=d?`rgba(${Math.round(255-75*d)},${Math.round(214+16*d)},${Math.round(150+105*d)},${glow})`:`rgba(255,214,150,${glow})`,c1=d?`rgba(${Math.round(255-130*d)},${Math.round(140+60*d)},${Math.round(60+195*d)},${glow*.55})`:`rgba(255,140,60,${glow*.55})`;
+  const g=ctx.createRadialGradient(x,y,re*.9,x,y,re*3.2);g.addColorStop(0,c0);g.addColorStop(.25,c1);g.addColorStop(1,'rgba(255,90,40,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,re*3.2,0,6.283);ctx.fill();
+  ctx.strokeStyle='rgba(255,240,220,.55)';ctx.lineWidth=Math.max(1,sx*.4);ctx.beginPath();ctx.arc(x,y,re*1.18,0,6.283);ctx.stroke();
+  ctx.fillStyle='#000';ctx.beginPath();ctx.arc(x,y,re,0,6.283);ctx.fill()}}
 function measure(){let g=0,h=0;for(let i=0;i<N;i++){g+=gas[i];h+=heat[i]}
  let sm=0,gi=0;const cnt=[0,0,0,0,0,0,0];for(const s of stars){sm+=s.m;if(s.giant){gi++;continue}cnt[clsOf(s.T)]++}
- return{stars:stars.length,starMass:sm*MPS,gasMass:g,temp:h/N*K.tempScale,cnt,giants:gi,tick}}
+ return{holes:holes.length,holeMass:holeMass(),stars:stars.length,starMass:sm*MPS,gasMass:g,temp:h/N*K.tempScale,cnt,giants:gi,tick}}
 function stats(){
  const el=$('stats');el.style.display=P.showStats?'':'none';if(!P.showStats)return;
  const m=measure(),mx=Math.max(1,...m.cnt);
  el.innerHTML=`<div class="r"><span>Stars</span><span>${m.stars}</span></div>
  <div class="r"><span>Star mass</span><span>${m.starMass.toFixed(2)}</span></div>
  <div class="r"><span>Gas mass</span><span>${m.gasMass.toFixed(1)}</span></div>
- <div class="r"><span>Mean temperature</span><span>${m.temp.toFixed(2)}</span></div>`+
+ <div class="r"><span>Mean temperature</span><span>${m.temp.toFixed(2)}</span></div>`+(m.holes?`<div class="r"><span>Black holes</span><span>${m.holes} · ${m.holeMass.toFixed(0)}</span></div>`:'')+
  CLS.map((c,k)=>`<div class="cls"><span>${c[0]}</span><i style="width:${m.cnt[k]/mx*100}%;background:${c[2]}"></i><span>${m.cnt[k]}</span></div>`).join('')+
  (P.cull?'':`<div class="cls"><span>RG</span><i style="width:${m.giants/mx*100}%;background:#ff5a3a"></i><span>${m.giants}</span></div>`)}
 
 /* ---------- presets & state ---------- */
 $('copyP').onclick=async e=>{const t=JSON.stringify(P);$('preset').value=t;try{await navigator.clipboard.writeText(t);e.target.textContent='Copied'}catch{$('preset').select();e.target.textContent='Select + copy'}setTimeout(()=>e.target.textContent='Copy settings',1500)};
 // copy saved values into P, checking each one; used by Apply, Restore and Reset
-function setFrom(o){for(const k in P)if(k in o){if(typeof P[k]=='boolean')P[k]=!!o[k];else if(k=='vmode'){if(VMODES.includes(o[k]))P[k]=o[k]}else if(typeof P[k]=='string'){if(isHex(o[k]))P[k]=o[k]}else if(isFinite(+o[k]))P[k]=+o[k]}
+function setFrom(o){for(const k in P)if(k in o){if(k=='fsItems'){if(Array.isArray(o[k]))P[k]=o[k].filter(x=>FSID.has(x))}else if(typeof P[k]=='boolean')P[k]=!!o[k];else if(k=='vmode'){if(VMODES.includes(o[k]))P[k]=o[k]}else if(typeof P[k]=='string'){if(isHex(o[k]))P[k]=o[k]}else if(isFinite(+o[k]))P[k]=+o[k]}
  buildNbr();buildLut();syncUI()}
 let lastLoaded=null,lastAt=null;
 try{const j=JSON.parse(localStorage.getItem('starbirth-lastsave')||'null');if(j&&j.P){lastLoaded=j.P;lastAt=j.at}}catch{}
@@ -586,7 +823,7 @@ $('applyP').onclick=e=>{const b=e.target;try{const o=JSON.parse($('preset').valu
 $('restoreP').onclick=e=>{const b=e.target;if(!lastLoaded)return;twoTap(b,'Restore last loaded',()=>{setFrom(lastLoaded);flash(b,'Restored','Restore last loaded')})};
 $('defaultP').onclick=e=>{const b=e.target;twoTap(b,'Reset to defaults',()=>{setFrom(DEFAULTS);flash(b,'Defaults restored','Reset to defaults')})};
 showLast();
-function start(d){buildCenter();if(d&&d.P)for(const k in P)if(k in d.P&&typeof d.P[k]==typeof P[k])P[k]=d.P[k];if(!VMODES.includes(P.vmode))P.vmode='center';buildLut();if(d&&d.tool)setTool(d.tool);if(d&&d.tab)setTab(d.tab);buildNbr();syncUI();generate('neb');requestAnimationFrame(loop)}
+function start(d){buildCenter();if(d&&d.P)for(const k in P)if(k in d.P&&typeof d.P[k]==typeof P[k])P[k]=k=='fsItems'?(Array.isArray(d.P[k])?d.P[k].filter(x=>FSID.has(x)):P[k]):d.P[k];if(!VMODES.includes(P.vmode))P.vmode='center';buildLut();if(d&&d.tool)setTool(d.tool);if(d&&d.tab)setTab(d.tab);buildNbr();syncUI();generate('neb');requestAnimationFrame(loop)}
 let fr=0;
 function loop(){applyTool();if(!paused)for(let k=0;k<P.speed;k++)step();draw();if(++fr%10==0)stats();requestAnimationFrame(loop)}
 start({});

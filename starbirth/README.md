@@ -12,13 +12,18 @@ as it heats.
 ## Controls
 
 - **Play:** paint heat (carves a hot cavity), a line of gas, or a line of
-  stars; start a new nebula, starfield or galactic bar; set the simulation
+  stars, or tap to drop black holes that pull in gas and stars, swallow them
+  and grow; start a new nebula, starfield, galactic bar or Big Bang (a lumpy
+  fireball that expands and cools while a web of filaments fades in, with stars
+  kindling along them); set
+  the simulation
   speed; toggle mass conservation, red-giant culling and edge wrapping.
   **Reset** clears the field to flat gas: nothing happens until you seed it,
   and a stroke of gas sets off expanding waves of star formation.
 - **Gas:** gravity strength and frequency, vortex gravity (0 to 10). Its
   center is the middle of the field by default: it spins and gathers the gas
-  into a growing four-armed spiral galaxy, even from flat gas. It can instead
+  into a growing spiral galaxy, even from flat gas, with 1 to 8 arms (4 by
+  default). It can instead
   whirl gas around each star, winding bubbles and outflows into curls, or both.
   gas pressure, gas and heat dissipation, global cooling.
 - **Stars:** star temperature, lifespan, nova energy (0 to 10: above about
@@ -26,13 +31,26 @@ as it heats.
   star count, and the
   mix of star classes (O, B, A, F, G, K, M) among new stars. Masses within a
   class follow a realistic lognormal initial mass function.
+- **Black holes** (Stars tab): turn on spontaneous black holes, where the
+  densest knots of gas sometimes collapse into one, set how likely that is,
+  and set how long holes
+  live. A dying hole flickers and shrinks, then bursts, throwing all its mass
+  back out as a hot shell that slams into the gas around it.
 - **Look:** stats, star glow, vortex vectors, quad tree and contour overlays;
-  gas opacity; color pickers and palettes.
+  gas opacity; color pickers and palettes; and which controls the full-screen
+  bar shows.
 - **Save:** copy your settings as text and paste them back later; restore
   the last settings you loaded (remembered between visits), or reset
   everything to the original defaults.
 
-Keyboard: Space pauses, 1/2/3 pick the heat, gas or star tool.
+Full screen: the button on the field's corner or the F key; Esc exits. In full
+screen the field takes your screen's shape, continuing the gas outward, and a
+floating bar gives you swipeable pages of controls (Paint, New field, Settings,
+View) that you can customize in the Look tab. The bar folds down into a small
+pill (folded by default on phones).
+
+Keyboard: Space pauses, 1/2/3/4 pick the heat, gas, star or black hole tool,
+F toggles full screen.
 
 ## How it works
 
