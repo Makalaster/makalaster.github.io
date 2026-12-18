@@ -76,3 +76,10 @@ Electronic Arts or Maxis, and isn't affiliated with or endorsed by them.
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+### Exotic objects
+
+- **Pulsars**: some massive stars leave a spinning neutron star when they go nova. Its two sweeping beams heat the gas and blow a wind bubble, then it spins down and fades. Off by default.
+- **White holes**: a dying black hole may turn into a white hole instead of bursting. Nothing can enter it; it pushes gas and stars away and pours its mass back out until it is empty.
+- **Rogue black holes**: a small share of black holes are born moving and drift across the field, eating a trail.
+- **Mergers**: black holes pull on each other and spiral together. When two merge, a gravitational-wave ripple rolls out through the gas, and a hard recoil can fling the merged hole off as a rogue.
