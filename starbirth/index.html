@@ -25,7 +25,7 @@ header b{color:var(--hot);font-weight:600}
 </style>
 <header>
   <h1>Starbirth</h1>
-  <p>Gravity pulls the gas into a web, stars ignite in it, and their heat blows bubbles whose compressed rims make more stars. Drag on the field to add <b>heat</b>, gas or stars.</p>
+  <p>Gravity pulls the gas into a web, stars ignite in it, and their heat blows bubbles whose compressed rims make more stars. Drag on the field to add <b>heat</b>, gas or stars; Reset clears to flat gas you can seed.</p>
 </header>
 
 <style>
@@ -88,6 +88,13 @@ textarea{width:100%;height:84px;font-size:13px;background:#070918;border:1px sol
 .tp{display:flex;flex-direction:column;gap:14px}
 .tp[hidden]{display:none}
 textarea{height:140px}
+.seglbl{margin:10px 0 4px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.seg button{min-height:38px;border-radius:8px;border:1px solid var(--line);background:#151a36;cursor:pointer;font-size:13px;padding:0 4px}
+.seg button[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#140800;font-weight:600}
+.resetnote{margin-top:8px}
+#restoreP:disabled{opacity:.45;cursor:default}
+button[data-armed]{background:var(--hot)!important;color:#140800;border-color:var(--hot)!important;font-weight:600}
 details summary{cursor:pointer;font:600 15px Sora,Inter,sans-serif;color:var(--cyan)}
 </style>
 <aside>
@@ -131,6 +138,12 @@ details summary{cursor:pointer;font:600 15px Sora,Inter,sans-serif;color:var(--c
     <div>
       <h2>Gravity</h2>
       <div id="gravSl"></div>
+      <p class="note seglbl">Vortex center</p>
+      <div class="seg" id="vmode" role="group" aria-label="Vortex center">
+        <button data-v="center" aria-pressed="true">Field center</button>
+        <button data-v="stars" aria-pressed="false">Each star</button>
+        <button data-v="both" aria-pressed="false">Both</button>
+      </div>
     </div>
     <div>
       <h2>Gas and heat</h2>
@@ -164,12 +177,21 @@ details summary{cursor:pointer;font:600 15px Sora,Inter,sans-serif;color:var(--c
   <section class="tp" role="tabpanel" id="tp-save" aria-labelledby="tab-save" hidden>
     <div>
       <h2>Save and load settings</h2>
-      <p class="note">Copy your settings to keep them, or paste saved settings and apply them. Includes physics, star mix and colors.</p>
+      <p class="note">Copy your settings to keep them, or paste saved settings and apply them. Includes physics, star mix, vortex type and colors.</p>
       <textarea id="preset" spellcheck="false" aria-label="Settings JSON"></textarea>
       <div class="btns">
         <button id="copyP">Copy settings</button>
         <button id="applyP">Apply pasted</button>
       </div>
+    </div>
+    <div>
+      <h2>Reset settings</h2>
+      <p class="note" id="lastInfo">No saved settings loaded yet.</p>
+      <div class="btns">
+        <button id="restoreP">Restore last loaded</button>
+        <button id="defaultP">Reset to defaults</button>
+      </div>
+      <p class="note resetnote">These change settings only; the field keeps its gas and stars. Each asks for a second tap.</p>
     </div>
   </section>
 </aside>
@@ -182,12 +204,12 @@ const SL={
  brush:['Brush size',2,20,1,6],
  gravity:['Gravity strength',0,3,.05,1],
  gfreq:['Gravity frequency',.1,1,.05,1],
- vortexG:['Vortex gravity',0,2,.01,0],
+ vortexG:['Vortex gravity',0,10,.01,0,'sq'],
  vortexP:['Vortex pressure constant',0,3,.05,1],
  gasDiss:['Gas dissipation',0,.4,.005,.15],
  heatDiss:['Heat dissipation',0,.1,.001,.005],
  cooling:['Global cooling rate',0,.005,.0001,.0003],
- nova:['Nova energy',0,.5,.005,.05],
+ nova:['Nova energy',0,10,.005,.05,'sq'],
  starTemp:['Star temperature',0,3,.05,1],
  life:['Star lifespan',.1,5,.1,1],
  maxStars:['Max star count',50,3000,10,750],
@@ -203,10 +225,16 @@ const MIX=[['O',20,40,0],['B',2.75,19.6,.2],['A',1.62,2.67,1.2],['F',1.075,1.58,
 const MIXP={Original:MIX.map(c=>c[3]),Even:[1,1,1,1,1,1,1],'Hot & young':[2,10,15,18,20,20,15],'Sun-like':[0,0,0,20,60,20,0],'Red dwarfs':[0,0,0,0,0,0,100]};
 const P={};for(const c of MIX)P['mix'+c[0]]=c[3];for(const k in SL)P[k]=SL[k][4];for(const k in CK)P[k]=!!CK[k][1];for(const k in COL)P[k]=COL[k][1];
 const isHex=v=>/^#[0-9a-f]{6}$/i.test(v);
+const VMODES=['center','stars','both'];P.vmode='center';
+const DEFAULTS=JSON.parse(JSON.stringify(P)); // the original default settings, for Reset to defaults
 let tool='heat',paused=false;
 
 const $=i=>document.getElementById(i);
-const slHTML=ks=>ks.map(k=>`<label class="sl">${SL[k][0]}<output id="o_${k}"></output><input type="range" id="s_${k}" min="${SL[k][1]}" max="${SL[k][2]}" step="${SL[k][3]}"></label>`).join('');
+const isSq=k=>SL[k][5]=='sq';
+// squared sliders: fine control near zero, still reach the top of a wide range
+const sqPos=k=>Math.round(Math.sqrt(Math.max(0,(P[k]-SL[k][1])/(SL[k][2]-SL[k][1])))*1000);
+const sqVal=(k,p)=>{const v=SL[k][1]+(SL[k][2]-SL[k][1])*(p/1000)**2;return v<.1?+v.toFixed(3):v<1?+v.toFixed(2):+v.toFixed(1)};
+const slHTML=ks=>ks.map(k=>`<label class="sl">${SL[k][0]}<output id="o_${k}"></output><input type="range" id="s_${k}" `+(isSq(k)?'min="0" max="1000" step="1"':`min="${SL[k][1]}" max="${SL[k][2]}" step="${SL[k][3]}"`)+`></label>`).join('');
 const ckHTML=ks=>ks.map(k=>`<label class="ck"><input type="checkbox" id="c_${k}">${CK[k][0]}</label>`).join('');
 $('brushBox').innerHTML=slHTML(['brush']);
 $('speedBox').innerHTML=slHTML(['speed']);
@@ -215,6 +243,7 @@ $('gasSl').innerHTML=slHTML(['gasDiss','heatDiss','cooling']);
 $('starSl').innerHTML=slHTML(['starTemp','life','nova','maxStars']);
 const TABS=['play','gas','stars','look','save'];let tab='play';
 function setTab(t,focus){if(!TABS.includes(t))return;tab=t;for(const n of TABS){const b=$('tab-'+n),on=n==t;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;$('tp-'+n).hidden=!on}
+ if(t=='save')$('preset').value=JSON.stringify(P,null,1);
  if(focus)$('tab-'+t).focus();try{localStorage.setItem('starbirth-tab',t)}catch{}}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[role=tab]');if(b)setTab(b.id.slice(4))});
 $('tabs').addEventListener('keydown',e=>{const k=TABS.indexOf(tab);let n=-1;
@@ -226,15 +255,16 @@ $('fieldCks').innerHTML=ckHTML(['conserve','cull','wrap']);
 $('dispCks').innerHTML=ckHTML(['showStats','glow','showVec','showQuad','showContour']);
 $('dispCol').innerHTML=Object.keys(COL).map(k=>`<label><input type="color" id="k_${k}">${COL[k][0]}</label>`).join('');
 $('pals').innerHTML=Object.keys(PALS).map(n=>{const c=PALS[n];return`<button data-p="${n}" style="background:linear-gradient(90deg,${c[0]},${c[1]} 40%,${c[2]} 72%,${c[3]})">${n}</button>`}).join('');
-const fmt=(k,v)=>SL[k][3]>=1?String(v|0):(+v).toFixed(SL[k][3]<.001?4:SL[k][3]<.01?3:2);
+const fmt=(k,v)=>isSq(k)?(v<.1?(+v).toFixed(3):v<1?(+v).toFixed(2):(+v).toFixed(1)):SL[k][3]>=1?String(v|0):(+v).toFixed(SL[k][3]<.001?4:SL[k][3]<.01?3:2);
 function syncUI(){
- for(const k in SL){$('s_'+k).value=P[k];$('o_'+k).textContent=fmt(k,P[k])}
+ for(const k in SL){$('s_'+k).value=isSq(k)?sqPos(k):P[k];$('o_'+k).textContent=fmt(k,P[k])}
  for(const k in CK)$('c_'+k).checked=P[k];
  for(const k in COL)$('k_'+k).value=P[k];
  syncMix();
+ for(const b of $('vmode').children)b.setAttribute('aria-pressed',b.dataset.v==P.vmode);
  $('preset').value=JSON.stringify(P,null,1);
 }
-for(const k in SL)$('s_'+k).addEventListener('input',e=>{P[k]=+e.target.value;$('o_'+k).textContent=fmt(k,P[k])});
+for(const k in SL)$('s_'+k).addEventListener('input',e=>{P[k]=isSq(k)?sqVal(k,+e.target.value):+e.target.value;$('o_'+k).textContent=fmt(k,P[k])});
 for(const k in CK)$('c_'+k).addEventListener('change',e=>{P[k]=e.target.checked;if(k=='wrap')buildNbr()});
 for(const k in COL)$('k_'+k).addEventListener('input',e=>{P[k]=e.target.value;buildLut();$('preset').value=JSON.stringify(P,null,1)});
 $('pals').addEventListener('click',e=>{const c=PALS[e.target.dataset?.p];if(!c)return;Object.keys(COL).forEach((k,i)=>P[k]=c[i]);buildLut();syncUI()});
@@ -247,6 +277,7 @@ function syncMix(){let tot=0;for(const c of MIX)tot+=P['mix'+c[0]];
   const pc=tot>0?w/tot*100:(c[0]=='M'?100:0);$('xo_'+c[0]).textContent=pc>=10?pc.toFixed(0)+'%':pc>=1?pc.toFixed(1)+'%':pc>0?pc.toFixed(2)+'%':'0%'}}
 for(const c of MIX)$('x_'+c[0]).addEventListener('input',e=>{const v=+e.target.value;P['mix'+c[0]]=+(v*v/100).toFixed(3);syncMix();$('preset').value=JSON.stringify(P,null,1)});
 $('mixPre').addEventListener('click',e=>{const w=MIXP[e.target.dataset?.m];if(!w)return;MIX.forEach((c,i)=>P['mix'+c[0]]=w[i]);syncMix();$('preset').value=JSON.stringify(P,null,1)});
+$('vmode').addEventListener('click',e=>{const v=e.target.dataset?.v;if(VMODES.includes(v)){P.vmode=v;syncUI()}});
 function setTool(t){tool=t;for(const b of $('tools').children)b.setAttribute('aria-pressed',b.dataset.t==t)}
 $('tools').addEventListener('click',e=>{const t=e.target.dataset?.t;if(t)setTool(t)});
 function setPause(p){paused=p;$('pauseB').textContent=p?'Resume':'Pause'}
@@ -257,7 +288,7 @@ addEventListener('keydown',e=>{if(e.target.tagName=='TEXTAREA'||e.target.tagName
 
 /* ---------- fields ---------- */
 const gas=new Float32Array(N),heat=new Float32Array(N),vx=new Float32Array(N),vy=new Float32Array(N),
- dens=new Float32Array(N),hb=new Float32Array(N),t1=new Float32Array(N),t2=new Float32Array(N);
+ dens=new Float32Array(N),wx=new Float32Array(N),wy=new Float32Array(N),sw=new Float32Array(N),hb=new Float32Array(N),hw=new Float32Array(N),t1=new Float32Array(N),t2=new Float32Array(N);
 const nL=new Int32Array(N),nR=new Int32Array(N),nU=new Int32Array(N),nD=new Int32Array(N);
 function buildNbr(){const w=P.wrap;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;
  nL[i]=y*W+(x>0?x-1:w?W-1:0);nR[i]=y*W+(x<W-1?x+1:w?0:W-1);
@@ -309,6 +340,7 @@ function normGas(mean){let g=0;for(let i=0;i<N;i++)g+=gas[i];const k=mean*N/(g||
 function grain(){const g=new Float32Array(N);for(let i=0;i<N;i++)g[i]=rnd();for(let i=0;i<N;i++)t1[i]=(g[i]*2+g[nR[i]]+g[nD[i]])/4;return t1}
 let lastGen='neb';
 const gens={
+ flat(){gas.fill(GAS_MEAN)},
  neb(){const a=fbm(4,64),f=grain();for(let i=0;i<N;i++)gas[i]=Math.max(0,1+1.5*(a[i]-.5)+.9*(f[i]-.5));normGas(GAS_MEAN)},
  star(){gens.neb();for(let i=0;i<N;i++)gas[i]*=.7;for(let k=0;k<400;k++){const s=addStar(rnd()*W,rnd()*H,imf());s.age=rnd()*s.life*.9}},
  bar(){const n=fbm(4,48),f=grain(),cx=W/2,cy=H/2,a=0.5,ca=Math.cos(a),sa=Math.sin(a);
@@ -319,10 +351,10 @@ const gens={
 function generate(g){lastGen=g;seed=(Math.random()*4294967296)>>>0;clearAll();gens[g]();recountMass()}
 function recountMass(){let g=0;for(let i=0;i<N;i++)g+=gas[i];let sm=0;for(const s of stars)sm+=s.m;totalMass=g+sm*MPS}
 $('gNeb').onclick=()=>generate('neb');$('gStar').onclick=()=>generate('star');$('gBar').onclick=()=>generate('bar');
-$('reset').onclick=()=>generate(lastGen);
+$('reset').onclick=()=>generate('flat');
 
 /* ---------- simulation ---------- */
-const K={sig:.8,hblur:1,lifeCap:3000,gblur:8,G:.15,PV:.075,VG:.3,PH:.06,damp:.8,vmax:.9,thr:.55,rate:.0011,hmax:20,lum:.03,novaHeat:16000,novaPush:.25,heatShow:.65,radCool:.0015,glow:.06,tempScale:4};
+const K={sa:3,capD:.9,arms:4,pitch:3,cps:.004,gth:.42,gw:.06,ctf:1.5,ct:.1,cg:.004,crs:25,crc:8,cro:90,cm:.15,wR:14,wr0:2,vdamp:.92,heatTool:8,gasTool:4,hmixOn:4,boost:10,hwide:6,tform:3,rcSat:1,hmix:.04,novaRmax:30,novaGrow:3,flashLife:90,sig:.8,hblur:1,lifeCap:3000,gblur:8,G:.19,PV:.075,VG:1,PH:.06,damp:.8,vmax:.9,thr:.55,rate:.0011,hmax:20,lum:.03,novaHeat:16000,novaPush:.25,heatShow:.65,radCool:.0015,glow:.06,tempScale:4};
 function blur(src,dst,passes){
  let a=src;for(let p=0;p<passes;p++){
   for(let i=0;i<N;i++)t1[i]=(a[nL[i]]+2*a[i]+a[nR[i]])*.25;
@@ -338,50 +370,103 @@ function advect(src,dst){dst.set(src);
  for(let i=0;i<N;i++){
   let f=fxF[i];if(f){const R=nR[i],q=f>0?f*src[i]*scl[i]:f*src[R]*scl[R];dst[i]-=q;dst[R]+=q}
   f=fyF[i];if(f){const D=nD[i],q=f>0?f*src[i]*scl[i]:f*src[D]*scl[D];dst[i]-=q;dst[D]+=q}}}
+// vortex gravity: a divergence-free swirl, moved by back-tracing so it has no preferred grid direction
+let wOn=false;
+// vortex gravity: every star whirls the gas around it, fast close in and slower farther out;
+// that difference in speed winds rings and outflows into spiral arms, and crowded stars add up to big eddies
+// center vortex: a fixed point at the middle of the field that spins the gas (fast near the middle,
+// slower outward, so infalling gas winds into arms) and pulls it inward; a slight four-way unevenness seeds four arms
+const spE=new Float32Array(N),spA=new Float32Array(N),spM=new Float32Array(N),rdM=new Float32Array(N),tnX=new Float32Array(N),tnY=new Float32Array(N),rdX=new Float32Array(N),rdY=new Float32Array(N);
+function buildCenter(){const cx=W/2,cy=H/2,rs=K.crs,ro=K.cro;
+ for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){const dx=x+.5-cx,dy=y+.5-cy,r=Math.hypot(dx,dy)||1e-6,th=Math.atan2(dy,dx),out=1/(1+(r/ro)**4);
+  const T=r/(r+K.crc)*out,F=2*rs*r/(r*r+rs*rs)*out;spA[i]=K.arms*th-K.pitch*Math.log(r+1);spE[i]=out*Math.min(1,r/12);
+  rdM[i]=F;tnX[i]=-dy/r*T;tnY[i]=dx/r*T;rdX[i]=-dx/r*F;rdY[i]=-dy/r*F}}
+let wk=null,spPh=0; // precomputed whirl kernel: offsets and tangential weights
+function starWhirl(VW){
+ if(!wk||wk.R!=K.wR||wk.r0!=K.wr0){const R=K.wR,r0=K.wr0*K.wr0,o=[],kx=[],ky=[],ox=[],oy=[];
+  for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const d2=dx*dx+dy*dy;if(d2>R*R||!d2)continue;const d=Math.sqrt(d2),f=1-d/R,k=f*f/(d2+r0);ox.push(dx);oy.push(dy);kx.push(-dy*k);ky.push(dx*k)}
+  wk={R,r0:K.wr0,ox:Int16Array.from(ox),oy:Int16Array.from(oy),kx:Float32Array.from(kx),ky:Float32Array.from(ky)}}
+ wx.fill(0);wy.fill(0);const {R,ox,oy,kx,ky}=wk,n=ox.length;
+ for(const s of stars){const amp=VW*Math.sqrt(s.m),cx=Math.round(s.x),cy=Math.round(s.y);
+  if(cx>=R&&cy>=R&&cx<W-R&&cy<H-R){const c=cy*W+cx;for(let k=0;k<n;k++){const i=c+oy[k]*W+ox[k];wx[i]+=amp*kx[k];wy[i]+=amp*ky[k]}}
+  else for(let k=0;k<n;k++){const i=cellIdx(cx+ox[k],cy+oy[k]);if(i>=0){wx[i]+=amp*kx[k];wy[i]+=amp*ky[k]}}}
+}
+function capW(){for(let i=0;i<N;i++){const q=wx[i]*wx[i]+wy[i]*wy[i];if(q>.81){const k=.9/Math.sqrt(q);wx[i]*=k;wy[i]*=k}}}
+// cubic (Catmull-Rom) back-trace: keeps filaments sharp while they wind up; clamped to its neighbors so it never overshoots
+function cr(a,b,c,d,t){return b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)))}
+const xi=new Int32Array(4),yi=new Int32Array(4);
+function swirl(f){const w=P.wrap;
+ for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){
+  const ux=wx[i],uy=wy[i];if(!ux&&!uy){sw[i]=f[i];continue}
+  let px=x-ux,py=y-uy;
+  if(w){px=((px%W)+W)%W;py=((py%H)+H)%H}else{px=px<0?0:px>W-1?W-1:px;py=py<0?0:py>H-1?H-1:py}
+  const x1=px|0,y1=py|0,fx=px-x1,fy=py-y1;
+  for(let k=0;k<4;k++){let a=x1-1+k,b=y1-1+k;xi[k]=w?(a+W)%W:a<0?0:a>=W?W-1:a;yi[k]=(w?(b+H)%H:b<0?0:b>=H?H-1:b)*W}
+  const r0=yi[0],r1=yi[1],r2=yi[2],r3=yi[3],c0=xi[0],c1=xi[1],c2=xi[2],c3=xi[3];
+  const a1=f[r1+c1],b1=f[r1+c2],a2=f[r2+c1],b2=f[r2+c2];
+  const lo=Math.min(a1,b1,a2,b2),hi=Math.max(a1,b1,a2,b2);
+  const o=cr(cr(f[r0+c0],f[r0+c1],f[r0+c2],f[r0+c3],fx),cr(f[r1+c0],a1,b1,f[r1+c3],fx),cr(f[r2+c0],a2,b2,f[r2+c3],fx),cr(f[r3+c0],f[r3+c1],f[r3+c2],f[r3+c3],fx),fy);
+  sw[i]=o<lo?lo:o>hi?hi:o}
+ f.set(sw)}
 function step(){
  tick++;
  blur(gas,dens,K.gblur);blur(heat,hb,K.hblur);
+ const VW=P.vortexG*K.VG,vc=P.vmode!='stars',vs=P.vmode!='center',VC=vc?Math.sqrt(P.vortexG)*K.cg:0;
+ if(VW){if(vs)starWhirl(VW);else{wx.fill(0);wy.fill(0)}
+  if(vc){const a=Math.sqrt(P.vortexG)*K.ct;for(let i=0;i<N;i++){wx[i]+=a*tnX[i];wy[i]+=a*tnY[i]}}
+  capW();wOn=true}
+ if(VC){spPh+=K.cps;for(let i=0;i<N;i++)spM[i]=spE[i]*Math.cos(spA[i]-spPh)} // spiral density wave: four slowly turning arms that draw gas toward themelse if(wOn){wx.fill(0);wy.fill(0);wOn=false}if(K.hmix)blur(heat,hw,K.hwide);
  for(let i=0;i<N;i++)t2[i]=gas[i]*gas[i];blur(t2,t2,1);
  gAcc+=P.gfreq;const doG=gAcc>=1;if(doG)gAcc-=1;
- const G=doG?P.gravity*K.G/P.gfreq:0,VG=doG?P.vortexG*K.VG/P.gfreq:0,PV=P.vortexP*K.PV,PH=K.PH,dm=K.damp,vm=K.vmax*K.vmax;
+ const G=doG?P.gravity*K.G/P.gfreq:0,PV=P.vortexP*K.PV,PH=K.PH,dm=K.damp,vm=K.vmax*K.vmax;
  for(let i=0;i<N;i++){
-  const dDx=(dens[nR[i]]-dens[nL[i]])*.5,dDy=(dens[nD[i]]-dens[nU[i]])*.5;
-  const fx=G*dDx-VG*dDy-PV*(t2[nR[i]]-t2[nL[i]])*.5-PH*(hb[nR[i]]-hb[nL[i]])*.5;
-  const fy=G*dDy+VG*dDx-PV*(t2[nD[i]]-t2[nU[i]])*.5-PH*(hb[nD[i]]-hb[nU[i]])*.5;
+  // isotropic (Sobel-weighted) gradient so swirls don't lock to the grid axes
+  const r_=nR[i],l_=nL[i],u_=nU[i],d_=nD[i];
+  const dDx=(2*(dens[r_]-dens[l_])+dens[nU[r_]]-dens[nU[l_]]+dens[nD[r_]]-dens[nD[l_]])*.125,
+        dDy=(2*(dens[d_]-dens[u_])+dens[nL[d_]]-dens[nL[u_]]+dens[nR[d_]]-dens[nR[u_]])*.125;
+
+  const cf=VC?Math.max(0,1-gas[i]/K.capD):0; // the pull fades where gas has already piled up, so the disk grows outward
+  const gl=K.gw?Math.min(1,Math.max(0,(dens[i]-K.gth)/K.gw)):1,Gl=G*gl; // gravity only bites where gas is denser than the background, so flat gas stays calm
+  const fx=(VC?VC*(cf*(rdX[i]+K.ctf*tnX[i]*rdM[i])+K.sa*(spM[r_]-spM[l_])):0)+Gl*dDx-PV*(t2[nR[i]]-t2[nL[i]])*.5-PH*(hb[nR[i]]-hb[nL[i]])*.5;
+  const fy=(VC?VC*(cf*(rdY[i]+K.ctf*tnY[i]*rdM[i])+K.sa*(spM[d_]-spM[u_])):0)+Gl*dDy-PV*(t2[nD[i]]-t2[nU[i]])*.5-PH*(hb[nD[i]]-hb[nU[i]])*.5;
   let a=(vx[i]+fx)*dm,b=(vy[i]+fy)*dm;const sp=a*a+b*b;if(sp>vm){const k=K.vmax/Math.sqrt(sp);a*=k;b*=k}
   vx[i]=a;vy[i]=b}
  blur(vx,vx,1);blur(vy,vy,1);
- faces();advect(gas,t1);advect(heat,t2);
+ faces();advect(gas,t1);advect(heat,t2);if(VW){swirl(t1);swirl(t2)}
  const gd=P.gasDiss,hd=P.heatDiss,cool=1-P.cooling,rc=K.radCool;
  for(let i=0;i<N;i++){const g=t1[i],h=t2[i];
-  gas[i]=g+gd*((t1[nL[i]]+t1[nR[i]]+t1[nU[i]]+t1[nD[i]])*.25-g);
-  heat[i]=(h+hd*((t2[nL[i]]+t2[nR[i]]+t2[nU[i]]+t2[nD[i]])*.25-h))*(cool-rc*gas[i])}
+  let d=gd+(hw[i]>K.hmixOn?K.hmix*(hw[i]-K.hmixOn):0);if(d>.9)d=.9; // gas in and around very hot regions churns and mixes
+  gas[i]=g+d*((t1[nL[i]]+t1[nR[i]]+t1[nU[i]]+t1[nD[i]])*.25-g);
+  heat[i]=(h+hd*((t2[nL[i]]+t2[nR[i]]+t2[nU[i]]+t2[nD[i]])*.25-h))*(cool-rc*Math.min(gas[i],K.rcSat))}
  let sm=0;for(const s of stars)sm+=s.m;
  if(P.conserve){if(tick%4==0){let g=0;for(let i=0;i<N;i++)g+=gas[i];const tgt=Math.max(0,totalMass-sm*MPS);if(g>0){const k=tgt/g;for(let i=0;i<N;i++)gas[i]*=k}}}
  else{let g=0;for(let i=0;i<N;i++)g+=gas[i];totalMass=g+sm*MPS}
  // star formation in dense, not-too-hot gas
  if(stars.length<P.maxStars){
   for(let k=0;k<400;k++){const i=(Math.random()*N)|0,g=gas[i];
-   if(g<K.thr||heat[i]>K.hmax)continue;
-   if(Math.random()>K.rate*(g-K.thr)*20)continue;
+   if(g<K.thr||heat[i]>K.hmax||heat[i]>K.tform*g)continue; // no stars in hot gas
+   const ex=g-K.thr;if(Math.random()>K.rate*ex*20*(1+K.boost*ex*ex))continue; // dense knots ignite fast
    const x=i%W,y=(i/W)|0,m=imf();takeGas(x,y,2,m*MPS);
    addStar(x+Math.random()-.5,y+Math.random()-.5,m);
    if(stars.length>=P.maxStars)break}}
  const st=P.starTemp,keep=[];
  for(const s of stars){
   s.age++;
+  if(wOn){s.x+=samp(wx,s.x,s.y);s.y+=samp(wy,s.x,s.y);if(P.wrap){s.x=((s.x%W)+W)%W;s.y=((s.y%H)+H)%H}else{s.x=Math.min(W-1,Math.max(0,s.x));s.y=Math.min(H-1,Math.max(0,s.y))}}
   const tt=s.T/5800,lum=s.giant?.5:Math.min(30,tt*tt*tt*tt);
   splat(heat,s.x,s.y,s.giant?2:1.3,K.lum*lum*st);
   if(s.age<s.life){keep.push(s);continue}
   if(s.m>=2){ // nova
-   splat(heat,s.x,s.y,3,P.nova*s.m*K.novaHeat);
+   // blast size grows with nova energy; flash disc shows its reach
+   const e=P.nova*s.m,rr=Math.min(K.novaRmax,3*Math.sqrt(Math.max(1,e/.15)));
+   splat(heat,s.x,s.y,rr,e*K.novaHeat*(1+Math.min(1,e)));
    splat(gas,s.x,s.y,3,s.m*MPS*(P.conserve?1:.5));
-   flashes.push({x:s.x,y:s.y,t:0,r:4+Math.min(24,P.nova*s.m*25)});
-   const R=7,str=Math.min(1,P.nova*s.m*K.novaPush*4);for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const ox=dx+(s.x-Math.round(s.x)),oy=dy+(s.y-Math.round(s.y)),d2=ox*ox+oy*oy;if(d2<.25||d2>R*R)continue;const i=cellIdx(s.x+dx,s.y+dy);if(i<0)continue;const dd=Math.sqrt(d2),k=str*Math.exp(-d2/12)*Math.min(1,dd/2.5)/dd;vx[i]+=ox*k;vy[i]+=oy*k}
+   if(e>0)flashes.push({x:s.x,y:s.y,t:0,r:rr*1.8});
+   const R=Math.ceil(rr*2.2),w2=rr*rr*1.3,str=Math.min(1,e*K.novaPush*4);for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const ox=dx+(s.x-Math.round(s.x)),oy=dy+(s.y-Math.round(s.y)),d2=ox*ox+oy*oy;if(d2<.25||d2>R*R)continue;const i=cellIdx(s.x+dx,s.y+dy);if(i<0)continue;const dd=Math.sqrt(d2),k=str*Math.exp(-d2/w2)*Math.min(1,dd/2.5)/dd;vx[i]+=ox*k;vy[i]+=oy*k}
   }else if(!s.giant&&!P.cull&&s.m>=0.6){s.giant=true;s.T=3300;s.life+=s.life*.18+80;keep.push(s)}
   else splat(gas,s.x,s.y,2,s.m*MPS*(P.conserve?1:.5))}
  stars=keep;
- for(const f of flashes)f.t++;flashes=flashes.filter(f=>f.t<40);
+ for(const f of flashes)f.t++;flashes=flashes.filter(f=>f.t<K.flashLife);
 }
 
 /* ---------- tools ---------- */
@@ -391,12 +476,24 @@ function toGrid(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left
 stage.addEventListener('pointerdown',e=>{stage.setPointerCapture(e.pointerId);ptr=toGrid(e)});
 stage.addEventListener('pointermove',e=>{if(ptr)ptr=toGrid(e)});
 const up=()=>ptr=null;stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+// tools follow the cursor path, so fast drags leave unbroken strokes
+let prevPt=null;
 function applyTool(){
- if(!ptr)return;const r=P.brush;
- if(tool=='heat')splat(heat,ptr.x,ptr.y,r*.6,r*r*.15);
- else if(tool=='gas'){const a=r*r*.05;splat(gas,ptr.x,ptr.y,r*.6,a);totalMass+=a}
- else if(++starTick%3==0){const a=Math.random()*6.283,d=Math.random()*r,m=imf();
-  addStar(ptr.x+Math.cos(a)*d,ptr.y+Math.sin(a)*d,m);totalMass+=m*MPS}}
+ if(!ptr){prevPt=null;return}
+ const r=P.brush,a=prevPt||ptr,dx=ptr.x-a.x,dy=ptr.y-a.y,L=Math.hypot(dx,dy);
+ if(tool=='heat'){ // carves a cavity: strong heat along the stroke
+  const n=Math.max(1,Math.ceil(L/2)),amt=r*r*K.heatTool/n;
+  for(let k=1;k<=n;k++){const f=k/n;splat(heat,a.x+dx*f,a.y+dy*f,r*.55,amt)}}
+ else if(tool=='gas'){ // thin line of gas
+  const w=Math.max(.6,r*.12),per=K.gasTool*r/6,n=Math.max(1,Math.ceil(L/.8));let add=0;
+  for(let k=1;k<=n;k++){const f=k/n,q=L?per:per*1.5;splat(gas,a.x+dx*f,a.y+dy*f,w,q);add+=q}
+  totalMass+=add}
+ else{ // dotted line of single stars along the path
+  const j=r/12;
+  if(L<.01){if(++starTick%4==0){const m=imf();addStar(ptr.x+(Math.random()-.5)*j,ptr.y+(Math.random()-.5)*j,m);totalMass+=m*MPS}}
+  else{toolAcc+=L;while(toolAcc>=1.3){toolAcc-=1.3;const f=1-toolAcc/L,m=imf();addStar(a.x+dx*f+(Math.random()-.5)*j,a.y+dy*f+(Math.random()-.5)*j,m);totalMass+=m*MPS}}}
+ prevPt={x:ptr.x,y:ptr.y}}
+let toolAcc=0;
 
 /* ---------- rendering ---------- */
 const off=document.createElement('canvas');off.width=W;off.height=H;const octx=off.getContext('2d');const img=octx.createImageData(W,H);
@@ -437,17 +534,18 @@ function draw(){
  ctx.drawImage(off,0,0,cv.width,cv.height);
  const sx=cv.width/W,sy=cv.height/H;
  if(P.showVec){ctx.strokeStyle='rgba(150,255,190,.55)';ctx.lineWidth=1;ctx.beginPath();
-  for(let y=3;y<H;y+=6)for(let x=3;x<W;x+=6){const i=y*W+x,a=x*sx,b=y*sy;ctx.moveTo(a,b);ctx.lineTo(a+vx[i]*sx*5,b+vy[i]*sy*5)}ctx.stroke()}
+  for(let y=3;y<H;y+=6)for(let x=3;x<W;x+=6){const i=y*W+x,a=x*sx,b=y*sy;ctx.moveTo(a,b);ctx.lineTo(a+(vx[i]+wx[i])*sx*5,b+(vy[i]+wy[i])*sy*5)}ctx.stroke()}
  if(P.glow){
   ctx.globalCompositeOperation='lighter';
   for(const s of stars){const fade=(s.giant?.9:Math.min(1,s.age/12))*(.4+.6*Math.min(1,s.m/1.5)),rad=sx*(s.giant?2:1)*(0.45+0.55*Math.pow(s.m,.4))*1.7;
    ctx.globalAlpha=fade;ctx.drawImage(sprites[bucket(s.T)],s.x*sx-rad,s.y*sy-rad,rad*2,rad*2)}
   ctx.globalAlpha=1;
-  for(const f of flashes){const k=f.t/40,R=f.r*sx*(0.3+k),g=ctx.createRadialGradient(f.x*sx,f.y*sy,0,f.x*sx,f.y*sy,R);
+  for(const f of flashes){const k=f.t/K.flashLife,R=f.r*sx*(0.3+k),g=ctx.createRadialGradient(f.x*sx,f.y*sy,0,f.x*sx,f.y*sy,R);
    g.addColorStop(0,`rgba(255,250,235,${(1-k)*.9})`);g.addColorStop(.5,`rgba(255,160,80,${(1-k)*.4})`);g.addColorStop(1,'rgba(255,90,40,0)');
    ctx.fillStyle=g;ctx.beginPath();ctx.arc(f.x*sx,f.y*sy,R,0,6.283);ctx.fill()}
   ctx.globalCompositeOperation='source-over';
  }else{
+  for(const f of flashes){const k=f.t/K.flashLife;ctx.fillStyle=`rgba(205,205,215,${(.42*(1-k)).toFixed(3)})`;ctx.beginPath();ctx.arc(f.x*sx,f.y*sy,f.r*sx*(.75+.25*k),0,6.283);ctx.fill()}
   const ds=Math.max(1.5,sx*.85);
   for(const s of stars){ctx.fillStyle=s.giant?'#ff5a3a':CLS[clsOf(s.T)][2];const z=s.giant?ds*1.6:ds*(s.m>=2?1.4:1);ctx.fillRect(s.x*sx-z/2,s.y*sy-z/2,z,z)}
  }
@@ -472,8 +570,23 @@ function stats(){
 
 /* ---------- presets & state ---------- */
 $('copyP').onclick=async e=>{const t=JSON.stringify(P);$('preset').value=t;try{await navigator.clipboard.writeText(t);e.target.textContent='Copied'}catch{$('preset').select();e.target.textContent='Select + copy'}setTimeout(()=>e.target.textContent='Copy settings',1500)};
-$('applyP').onclick=e=>{try{const o=JSON.parse($('preset').value);for(const k in P)if(k in o){if(typeof P[k]=='boolean')P[k]=!!o[k];else if(typeof P[k]=='string'){if(isHex(o[k]))P[k]=o[k]}else if(isFinite(+o[k]))P[k]=+o[k]}buildNbr();buildLut();syncUI();e.target.textContent='Applied'}catch{e.target.textContent='Not valid JSON'}setTimeout(()=>e.target.textContent='Apply pasted',1500)};
-function start(d){if(d&&d.P)for(const k in P)if(k in d.P&&typeof d.P[k]==typeof P[k])P[k]=d.P[k];buildLut();if(d&&d.tool)setTool(d.tool);if(d&&d.tab)setTab(d.tab);buildNbr();syncUI();generate('neb');requestAnimationFrame(loop)}
+// copy saved values into P, checking each one; used by Apply, Restore and Reset
+function setFrom(o){for(const k in P)if(k in o){if(typeof P[k]=='boolean')P[k]=!!o[k];else if(k=='vmode'){if(VMODES.includes(o[k]))P[k]=o[k]}else if(typeof P[k]=='string'){if(isHex(o[k]))P[k]=o[k]}else if(isFinite(+o[k]))P[k]=+o[k]}
+ buildNbr();buildLut();syncUI()}
+let lastLoaded=null,lastAt=null;
+try{const j=JSON.parse(localStorage.getItem('starbirth-lastsave')||'null');if(j&&j.P){lastLoaded=j.P;lastAt=j.at}}catch{}
+function showLast(){$('restoreP').disabled=!lastLoaded;
+ $('lastInfo').textContent=lastLoaded?'Last loaded '+(lastAt?new Date(lastAt).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'earlier')+'.':'No saved settings loaded yet.'}
+// two-tap confirm: first tap arms the button for 3 seconds
+function twoTap(b,label,fn){if(b.dataset.armed){delete b.dataset.armed;clearTimeout(b._t);fn();return}
+ b.dataset.armed=1;b.textContent='Tap again to confirm';b._t=setTimeout(()=>{delete b.dataset.armed;b.textContent=label},3000)}
+function flash(b,msg,label){b.textContent=msg;setTimeout(()=>b.textContent=label,1500)}
+$('applyP').onclick=e=>{const b=e.target;try{const o=JSON.parse($('preset').value);setFrom(o);lastLoaded=JSON.parse(JSON.stringify(P));lastAt=Date.now();
+ try{localStorage.setItem('starbirth-lastsave',JSON.stringify({P:lastLoaded,at:lastAt}))}catch{}showLast();flash(b,'Applied','Apply pasted')}catch{flash(b,'Not valid JSON','Apply pasted')}};
+$('restoreP').onclick=e=>{const b=e.target;if(!lastLoaded)return;twoTap(b,'Restore last loaded',()=>{setFrom(lastLoaded);flash(b,'Restored','Restore last loaded')})};
+$('defaultP').onclick=e=>{const b=e.target;twoTap(b,'Reset to defaults',()=>{setFrom(DEFAULTS);flash(b,'Defaults restored','Reset to defaults')})};
+showLast();
+function start(d){buildCenter();if(d&&d.P)for(const k in P)if(k in d.P&&typeof d.P[k]==typeof P[k])P[k]=d.P[k];if(!VMODES.includes(P.vmode))P.vmode='center';buildLut();if(d&&d.tool)setTool(d.tool);if(d&&d.tab)setTab(d.tab);buildNbr();syncUI();generate('neb');requestAnimationFrame(loop)}
 let fr=0;
 function loop(){applyTool();if(!paused)for(let k=0;k<P.speed;k++)step();draw();if(++fr%10==0)stats();requestAnimationFrame(loop)}
 start({});
