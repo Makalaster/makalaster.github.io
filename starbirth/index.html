@@ -315,6 +315,7 @@ const SL={
  wdChance:['Supernova chance',0,1,.01,.4,'sq'],
  jetChance:['Jet chance',0,1,.01,.12,'sq'],
  magChance:['Magnetar chance',0,1,.01,.3],
+ qFeed:['Feeding threshold',1,200,1,20,'sq'],
  speed:['Sim speed',1,6,1,2],
  opacity:['Gas opacity',0,1,.01,.85]};
 const CK={pulsars:['Pulsars',0],whites:['White holes',1],bhSpont:['Spontaneous black holes',0],bhMerge:['Holes attract, merge and collide',1],bhClick:['Click a black hole to collapse it',0],planetary:['Planetary nebulae and white dwarfs',1],wdSN:['White dwarf supernovae',1],jets:['Jets from newborn stars',1],quasars:['Quasar jets from feeding black holes',1],magnetars:['Magnetars',1],bhPulsar:['Black holes devour pulsars',1],whPulsar:['White holes revive pulsars',1],conserve:['Conserve mass',1],oGas:['Hot gas swells, stars burn gas',0],cull:['Cull red giants',1],wrap:['Wrap edges',0],
@@ -340,7 +341,7 @@ const FSI=[['tool:heat','Paint','Heat'],['tool:gas','Paint','Gas'],['tool:star',
  ...[['Simulation','sl:speed','rand:go','tg:conserve','tg:oGas','tg:cull','tg:wrap'],
   ['Gas','sl:gravity','sl:gfreq','sl:vortexG','sl:vortexS','sl:vortexP','sl:arms','sl:gasDiss','sl:heatDiss','sl:cooling'],
   ['Stars','sl:starTemp','sl:life','sl:nova','sl:maxStars'],
-  ['Black holes','sl:bhLife','sl:rogue','tg:bhSpont','sl:bhChance','tg:bhMerge','tg:bhClick','tg:quasars'],
+  ['Black holes','sl:bhLife','sl:rogue','tg:bhSpont','sl:bhChance','tg:bhMerge','tg:bhClick','tg:quasars','sl:qFeed'],
   ['Exotic objects','tg:pulsars','sl:pulChance','tg:magnetars','sl:magChance','tg:bhPulsar','tg:whPulsar','tg:whites','sl:whChance','sl:whPour'],
   ['Star remnants','tg:planetary','sl:pnChance','tg:wdSN','sl:wdChance','tg:jets','sl:jetChance']]
   .flatMap(([cat,...ids])=>ids.map(id=>[id,'Settings',id=='rand:go'?'Randomize':undefined,cat])),
@@ -371,7 +372,7 @@ $('bhSl').innerHTML=slHTML(['bhLife','rogue']);
 const objHTML=([k,note,sl=[],kids=[]])=>`<div class="obj" data-ck="${k}">${ckHTML([k])}${note?`<p class="note sub">${note}</p>`:''}${sl.length||kids.length?`<div class="kids">${slHTML(sl)}${kids.map(objHTML).join('')}</div>`:''}</div>`;
 $('bhObj').innerHTML=[['bhSpont','The densest knots of gas sometimes collapse into a hole.',['bhChance']],
  ['bhMerge','Nearby holes spiral together and merge, and a hard recoil can fling one off as a rogue. A hole near a white hole hovers and feeds, or pushes through and both burst.'],
- ['bhClick',''],['quasars','A hole feeding hard fires twin beams across the field.']].map(objHTML).join('');
+ ['bhClick',''],['quasars','A hole feeding hard fires twin beams across the field. A higher threshold makes them rarer.',['qFeed']]].map(objHTML).join('');
 $('exObj').innerHTML=[['pulsars','Some massive stars leave one when they go nova; its sweeping beams heat the gas.',['pulChance'],
   [['magnetars','Throw sudden flares instead of sweeping beams.',['magChance']],['bhPulsar','Pulsars spiral in and are torn apart in a kilonova.'],['whPulsar','White holes push pulsars away and spin them back up.']]],
  ['whites','Can form when a black hole dies, pouring its mass back out until empty.',['whChance','whPour']]].map(objHTML).join('');
@@ -394,7 +395,7 @@ $('dispCks').innerHTML=ckHTML(['showStats','glow','showVec','showQuad','showCont
 $('dispCol').innerHTML=Object.keys(COL).map(k=>`<label><input type="color" id="k_${k}">${COL[k][0]}</label>`).join('');
 $('pals').innerHTML=Object.keys(PALS).map(n=>{const c=PALS[n];return`<button data-p="${n}" style="background:linear-gradient(90deg,${c[0]},${c[1]} 40%,${c[2]} 72%,${c[3]})">${n}</button>`}).join('');
 const fmt=(k,v)=>k=='whPour'?(+v).toFixed(2)+'×':['bhChance','rogue','pulChance','whChance','pnChance','wdChance','jetChance','magChance'].includes(k)?(v<.01&&v>0?(v*100).toFixed(1):Math.round(v*100))+'%':k=='bhLife'?(v>=125?'Forever':v+' s'):isSq(k)?(v<.1?(+v).toFixed(3):v<1?(+v).toFixed(2):(+v).toFixed(1)):SL[k][3]>=1?String(v|0):(+v).toFixed(SL[k][3]<.001?4:SL[k][3]<.01?3:2);
-function syncDeps(){const d={pnChance:P.planetary,wdChance:P.planetary&&P.wdSN,jetChance:P.jets,magChance:P.pulsars&&P.magnetars};for(const k in d)$('s_'+k).disabled=!d[k];refreshFs()}
+function syncDeps(){const d={pnChance:P.planetary,wdChance:P.planetary&&P.wdSN,jetChance:P.jets,magChance:P.pulsars&&P.magnetars,qFeed:P.quasars};for(const k in d)$('s_'+k).disabled=!d[k];refreshFs()}
 function syncGasOpt(){const off=!P.conserve;$('ck_oGas').style.display=off?'':'none';$('oGasNote').style.display=off?'':'none'}
 function syncUI(){syncObj();syncGasOpt();syncDeps();
  for(const k in SL){$('s_'+k).value=isSq(k)?sqPos(k):P[k];$('o_'+k).textContent=fmt(k,P[k])}
@@ -408,7 +409,7 @@ function syncUI(){syncObj();syncGasOpt();syncDeps();
  buildFsChooser();buildFsBar();
 }
 for(const k in SL)$('s_'+k).addEventListener('input',e=>{P[k]=isSq(k)?sqVal(k,+e.target.value):+e.target.value;$('o_'+k).textContent=fmt(k,P[k]);if(k=='vortexG')$('s_arms').disabled=!(P.vortexG>0);refreshFs()});
-for(const k in CK)$('c_'+k).addEventListener('change',e=>{P[k]=e.target.checked;syncObj();if(k=='keepAwake')syncWake();if(['planetary','wdSN','jets','pulsars','magnetars'].includes(k))syncDeps();if(k=='conserve')syncGasOpt();if(k=='wrap')buildNbr();if(k=='bhSpont')$('s_bhChance').disabled=!P.bhSpont;if(k=='pulsars')$('s_pulChance').disabled=!P.pulsars;if(k=='whites')$('s_whChance').disabled=$('s_whPour').disabled=!P.whites;refreshFs()});
+for(const k in CK)$('c_'+k).addEventListener('change',e=>{P[k]=e.target.checked;syncObj();if(k=='keepAwake')syncWake();if(['planetary','wdSN','jets','pulsars','magnetars','quasars'].includes(k))syncDeps();if(k=='conserve')syncGasOpt();if(k=='wrap')buildNbr();if(k=='bhSpont')$('s_bhChance').disabled=!P.bhSpont;if(k=='pulsars')$('s_pulChance').disabled=!P.pulsars;if(k=='whites')$('s_whChance').disabled=$('s_whPour').disabled=!P.whites;refreshFs()});
 for(const k in COL)$('k_'+k).addEventListener('input',e=>{P[k]=e.target.value;buildLut();$('preset').value=JSON.stringify(P,null,1)});
 $('pals').addEventListener('click',e=>{const c=PALS[e.target.dataset?.p];if(!c)return;Object.keys(COL).forEach((k,i)=>P[k]=c[i]);buildLut();syncUI()});
 const clsCol=['#9bb4ff','#c4d4ff','#ffffff','#fff4c0','#ffe066','#ffa040','#ff2a1a'];
@@ -444,7 +445,7 @@ $('fsB').onclick=()=>setFs(true);$('fsExit').onclick=()=>setFs(false);$('fsPause
 const GENB={neb:'gNeb',star:'gStar',bar:'gBar',bang:'gBang',flat:'reset'};
 // shorter names for the full-screen bar and its chooser, where long labels don't fit
 const FSHORT={oGas:'Hot gas swells',cull:'Cull red giants',bhSpont:'Spontaneous holes',bhChance:'Hole collapse chance',bhMerge:'Holes merge',bhClick:'Click to collapse',quasars:'Quasar jets',
- bhPulsar:'Holes eat pulsars',whPulsar:'White holes revive pulsars',planetary:'Planetary nebulae',wdSN:'White dwarf supernovae',jets:'Newborn star jets',wdChance:'Supernova chance',pnChance:'Nebula chance',vortexP:'Vortex pressure',keepAwake:'Keep screen on'};
+ bhPulsar:'Holes eat pulsars',whPulsar:'White holes revive pulsars',planetary:'Planetary nebulae',wdSN:'White dwarf supernovae',jets:'Newborn star jets',wdChance:'Supernova chance',pnChance:'Nebula chance',qFeed:'Quasar threshold',vortexP:'Vortex pressure',keepAwake:'Keep screen on'};
 const fsLabel=([id,,lb])=>{if(lb)return lb;const k=id.slice(3);return FSHORT[k]||(id.startsWith('sl:')?SL[k][0]:CK[k][0])};
 function buildFsChooser(){const on=new Set(P.fsItems);
  const box=f=>`<label class="ck"><input type="checkbox" data-fs="${f[0]}"${on.has(f[0])?' checked':''}>${fsLabel(f)}</label>`;
@@ -587,7 +588,7 @@ $('gNeb').onclick=()=>generate('neb');$('gStar').onclick=()=>generate('star');$(
 $('reset').onclick=()=>generate('flat');
 
 /* ---------- simulation ---------- */
-const K={wdGap:1500,pulKick:.08,pulDrag:.998,bpReach:80,bpG:.005,bpSpin:1.5,knHeat:2500,knR:12,wpReach:40,wpPush:.006,wpSpin:.004,wpMaxW:.12,pnLife:360,pnR:9,pnPush:.04,pnHeat:.08,wdMax:120,wdAcc:.0015,wdAccD:.9,wdLimit:3,wdHeat:1500,wdR:22,jetChance:.12,jetLife:300,jetL:11,jetPush:.05,jetHeat:.005,qFeed:.9,qL:55,qHeat:.12,qPush:.06,magChance:.3,magLife:4200,magR:8,magHeat:400,vpReach:1.2,vpArm:1.5,crT:60,bhStarve:.07,bhStarveT:960,bhStarveGrace:240,bhVcrit:.6,VGs:.45,novaM:4,pblur:3,sG:.015,sDamp:.995,sDrag:.02,sVmax:.4,vecS:30,cSink:3,bwReach:80,bwG:.012,bwPush:.06,oHs:1,oPG:20,oTool:.25,gdS:.0003,hdS:.01,cS:.00006,oCS:.000047,oHS:.3,oRC:0,leak:1,leakH:1,leakMax:2,oSink:8,bhGlut:.9,bmClose:30,bmCloseDrag:.06,bmReach:90,bmG:.01,bmSoft:10,bmSpin:.6,bmDrag:.99,bmVmax:.5,bmKick:.5,bmWave:.05,bmWaveR:110,bmWaveV:1.2,rogueV:.22,whLife:2400,whReach:16,whPush:.06,whS:.12,whHeat:25,pulMax:12,pulW0:.045,pulSpin:.00025,pulWmin:.006,pulLife:4800,pulL:34,pulHeat:.3,pulPush:.1,bhWarn:180,bhBurstRmax:45,bhBurstGrow:1.2,bhBurstHeat:60,bhBurstPush:1.2,bhMax:6,bhEvery:30,bhTries:200,bhDense:1.2,bhSpScale:.4,bhGap:20,bhR0:1.3,bhRg:.12,bhG:.2,bhSoft:4,bhSpin:.7,bhReach:26,bhEat:.25,bhHeat:30,bhS:.25,bhM0:20,bbR:2.5,bbV:0,bbT:40,bbNoise:.8,bbCool:.012,bbE:.0068,bbP1:900,bbG0:200,bbG1:1100,bbI0:150,bbI1:900,bbIA:.0022,bbF0:550,bbF1:2400,bbEnd:2400,bbHubT:600,bbSpread:15,bbCoolT:900,sa:.8,capD:.9,pitch:3,cps:.004,gth:.42,gw:.06,ctf:1.5,ct:.13,cg:.0052,crs:10,crc:8,cro:22,cm:.15,wR:14,wr0:2,vdamp:.92,heatTool:8,gasTool:4,hmixOn:4,boost:10,hwide:6,tform:3,rcSat:1,hmix:0,novaRmax:30,novaGrow:3,flashLife:90,sig:.8,hblur:1,lifeCap:4000,lifeM:3000,lifeP:.6,gblur:8,G:.19,PV:.075,VG:1,PH:.06,damp:.8,vmax:.9,thr:.55,rate:.0011,hmax:20,lum:.008,novaHeat:13000,novaPush:.25,heatShow:.9,radCool:.0015,glow:.06,tempScale:4};
+const K={wdGap:1500,pulKick:.08,pulDrag:.998,bpReach:80,bpG:.005,bpSpin:1.5,knHeat:2500,knR:12,wpReach:40,wpPush:.006,wpSpin:.004,wpMaxW:.12,pnLife:360,pnR:9,pnPush:.04,pnHeat:.08,wdMax:120,wdAcc:.0015,wdAccD:.9,wdLimit:3,wdHeat:1500,wdR:22,jetChance:.12,jetLife:300,jetL:11,jetPush:.05,jetHeat:.005,qFeed:125,qL:55,qHeat:.12,qPush:.06,magChance:.3,magLife:4200,magR:8,magHeat:400,vpReach:1.2,vpArm:1.5,crT:60,bhStarve:.07,bhStarveT:960,bhStarveGrace:240,bhVcrit:.6,VGs:.45,novaM:4,pblur:3,sG:.015,sDamp:.995,sDrag:.02,sVmax:.4,vecS:30,cSink:3,bwReach:80,bwG:.012,bwPush:.06,oHs:1,oPG:20,oTool:.25,gdS:.0003,hdS:.01,cS:.00006,oCS:.000047,oHS:.3,oRC:0,leak:1,leakH:1,leakMax:2,oSink:8,bhGlut:.9,bmClose:30,bmCloseDrag:.06,bmReach:90,bmG:.01,bmSoft:10,bmSpin:.6,bmDrag:.99,bmVmax:.5,bmKick:.5,bmWave:.05,bmWaveR:110,bmWaveV:1.2,rogueV:.22,whLife:2400,whReach:16,whPush:.06,whS:.12,whHeat:25,pulMax:12,pulW0:.045,pulSpin:.00025,pulWmin:.006,pulLife:4800,pulL:34,pulHeat:.3,pulPush:.1,bhWarn:180,bhBurstRmax:45,bhBurstGrow:1.2,bhBurstHeat:60,bhBurstPush:1.2,bhMax:6,bhEvery:30,bhTries:200,bhDense:1.2,bhSpScale:.4,bhGap:20,bhR0:1.3,bhRg:.12,bhG:.2,bhSoft:4,bhSpin:.7,bhReach:26,bhEat:.25,bhHeat:30,bhS:.25,bhM0:20,bbR:2.5,bbV:0,bbT:40,bbNoise:.8,bbCool:.012,bbE:.0068,bbP1:900,bbG0:200,bbG1:1100,bbI0:150,bbI1:900,bbIA:.0022,bbF0:550,bbF1:2400,bbEnd:2400,bbHubT:600,bbSpread:15,bbCoolT:900,sa:.8,capD:.9,pitch:3,cps:.004,gth:.42,gw:.06,ctf:1.5,ct:.13,cg:.0052,crs:10,crc:8,cro:22,cm:.15,wR:14,wr0:2,vdamp:.92,heatTool:8,gasTool:4,hmixOn:4,boost:10,hwide:6,tform:3,rcSat:1,hmix:0,novaRmax:30,novaGrow:3,flashLife:90,sig:.8,hblur:1,lifeCap:4000,lifeM:3000,lifeP:.6,gblur:8,G:.19,PV:.075,VG:1,PH:.06,damp:.8,vmax:.9,thr:.55,rate:.0011,hmax:20,lum:.008,novaHeat:13000,novaPush:.25,heatShow:.9,radCool:.0015,glow:.06,tempScale:4};
 function blur(src,dst,passes){
  let a=src;for(let p=0;p<passes;p++){
   for(let i=0;i<N;i++)t1[i]=(a[nL[i]]+2*a[i]+a[nR[i]])*.25;
@@ -794,7 +795,7 @@ function jetStep(){const keep=[];
    for(let r=1.5;r<=K.jetL;r+=1.5){const i=cellIdx(j.s.x+c*r,j.s.y+sn*r);if(i>=0){vx[i]+=c*K.jetPush*p;vy[i]+=sn*K.jetPush*p;heat[i]+=K.jetHeat*p}}}
   keep.push(j)}jets=keep}
 function quasarStep(){
- for(const b of holes){if(b.qa==null)b.qa=Math.random()*6.283;b.qa+=.0015;const on=Math.max(0,Math.min(1,(b.feed-K.qFeed)/K.qFeed));b.q=on;if(!on)continue; // only while feeding hard
+ for(const b of holes){if(b.qa==null)b.qa=Math.random()*6.283;b.qa+=.0015;const on=Math.max(0,Math.min(1,(b.feed-P.qFeed)/P.qFeed));b.q=on;if(!on)continue; // only while feeding hard
   for(let side=0;side<2;side++){const a=b.qa+side*Math.PI,c=Math.cos(a),sn=Math.sin(a);
    for(let r=holeR(b)+2;r<=K.qL;r+=1.5){const i=cellIdx(b.x+c*r,b.y+sn*r);if(i>=0){vx[i]+=c*K.qPush*on;vy[i]+=sn*K.qPush*on;heat[i]+=K.qHeat*on*(1-.6*r/K.qL)}}}}}
 function holeSpawn(){if(holes.length>=K.bhMax||tick%K.bhEvery)return;let best=-1,bg=0;
@@ -1131,7 +1132,7 @@ function randomize(){preRand=JSON.parse(JSON.stringify(P));$('undoRand').disable
  put('starTemp',L(1,2.5));put('life',L(1,3));put('maxStars',L(750,2));
  for(const c of MIX)P['mix'+c[0]]=+(c[3]*L(1,3)).toFixed(2);
  P.bhSpont=ch(.3);put('bhChance',L(.1,3));put('bhLife',U(15,125));put('rogue',L(.05,3));P.bhMerge=ch(.85);
- P.pulsars=ch(.4);put('pulChance',U(.2,1));P.whites=ch(.8);put('whChance',U(.1,.8));put('whPour',L(1,2.5));P.conserve=ch(.8);P.oGas=ch(.3);for(const k of ['planetary','wdSN','jets','quasars','magnetars','bhPulsar','whPulsar'])P[k]=ch(.75);put('pnChance',U(.3,1));put('wdChance',L(.4,3));put('jetChance',L(.12,3));put('magChance',U(.1,.6));
+ P.pulsars=ch(.4);put('pulChance',U(.2,1));P.whites=ch(.8);put('whChance',U(.1,.8));put('whPour',L(1,2.5));P.conserve=ch(.8);P.oGas=ch(.3);for(const k of ['planetary','wdSN','jets','quasars','magnetars','bhPulsar','whPulsar'])P[k]=ch(.75);put('pnChance',U(.3,1));put('wdChance',L(.4,3));put('jetChance',L(.12,3));put('qFeed',L(20,3));put('magChance',U(.1,.6));
  if($('randCol').checked){const n=Object.keys(PALS);if(ch(.4)){const c=PALS[n[(Math.random()*n.length)|0]];Object.keys(COL).forEach((k,i)=>P[k]=c[i])}
   else{const h=Math.random()*360,hx=(hh,sl,l)=>{const a=sl*Math.min(l,1-l),f=x=>{const k=(x+hh/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};return'#'+f(0)+f(8)+f(4)};
    const c=[hx(h,.6,.03),hx(h+U(0,60),.9,.5),hx(h+U(90,200),.9,.6),hx(h+U(200,320),.95,.62)];Object.keys(COL).forEach((k,i)=>P[k]=c[i])}}
