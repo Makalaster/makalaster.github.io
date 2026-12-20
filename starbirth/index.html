@@ -1127,9 +1127,16 @@ function start(d){buildCenter();
 // fixed-rate clock: the simulation advances 60 x speed steps per real second on any display (60, 120 or 144 Hz),
 // so lifespans and timings mean the same thing everywhere; a slow device catches up a little, then gives up rather than freezing
 let fr=0,acc=0,lastT=0;
-function loop(now){const dt=lastT?Math.min(.1,(now-lastT)/1000):1/60;lastT=now;const f=dt*60;applyTool(f);
- if(!paused){acc=Math.min(acc+f*P.speed,P.speed+.999);let n=0;while(acc>=1&&n<P.speed){step();acc-=1;n++}}
- draw();if(++fr%10==0)stats();requestAnimationFrame(loop)}
+// a failure in one part of a frame must not stop the animation: keep looping and show the first error on screen
+let errShown=0;
+function showErr(where,e){if(errShown++)return;try{const d=document.createElement('div');d.id='errBox';d.style.cssText='position:absolute;left:8px;bottom:8px;right:8px;z-index:99;background:rgba(120,0,20,.9);color:#fff;font:12px/1.4 system-ui,sans-serif;padding:8px 10px;border-radius:8px;white-space:pre-wrap;pointer-events:auto';
+ d.textContent='Starbirth hit an error ('+where+'): '+(e&&e.message||e)+'\n'+((e&&e.stack||'').split('\n').slice(0,3).join('\n'))+'\nTap to dismiss.';d.onclick=()=>d.remove();stage.appendChild(d)}catch{}}
+window.addEventListener('error',e=>showErr('page',e.error||e.message));
+window.addEventListener('unhandledrejection',e=>showErr('promise',e.reason));
+function loop(now){requestAnimationFrame(loop);const dt=lastT?Math.min(.1,(now-lastT)/1000):1/60;lastT=now;const f=dt*60;
+ try{applyTool(f);if(!paused){acc=Math.min(acc+f*P.speed,P.speed+.999);let n=0;while(acc>=1&&n<P.speed){step();acc-=1;n++}}}catch(e){showErr('simulation',e)}
+ try{draw()}catch(e){showErr('drawing',e)}
+ try{if(++fr%10==0)stats()}catch(e){showErr('stats',e)}}
 start({});
 }
 </script>
