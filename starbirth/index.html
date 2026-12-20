@@ -959,13 +959,13 @@ function kelvin(T){T/=100;let r,g,b;
  const c=v=>Math.max(0,Math.min(255,v|0));return[c(r),c(g),c(b)]}
 const NB=28,sprites=[];
 function bucket(T){return Math.max(0,Math.min(NB-1,Math.round(Math.log(T/2600)/Math.log(42000/2600)*(NB-1))))}
-for(let b=0;b<NB;b++){const T=2600*Math.pow(42000/2600,b/(NB-1)),[r,g,bl]=kelvin(T),s=document.createElement('canvas');s.width=s.height=64;
+function buildSprites(){sprites.length=0;for(let b=0;b<NB;b++){const T=2600*Math.pow(42000/2600,b/(NB-1)),[r,g,bl]=kelvin(T),s=document.createElement('canvas');s.width=s.height=64;
  const c=s.getContext('2d'),gr=c.createRadialGradient(32,32,0,32,32,32);
  gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.12,`rgba(${r},${g},${bl},1)`);gr.addColorStop(.35,`rgba(${r},${g},${bl},.35)`);gr.addColorStop(1,`rgba(${r},${g},${bl},0)`);
- c.fillStyle=gr;c.fillRect(0,0,64,64);sprites.push(s)}
+ c.fillStyle=gr;c.fillRect(0,0,64,64);sprites.push(s)}}buildSprites();
 const CLS=[['O',30000,'#9bb4ff'],['B',10000,'#c4d4ff'],['A',7500,'#ffffff'],['F',6000,'#fff4c0'],['G',5200,'#ffe066'],['K',3700,'#ffa040'],['M',0,'#ff2a1a']];
 const clsOf=T=>CLS.findIndex(c=>T>=c[1]);
-function resize(){const r=cv.getBoundingClientRect();let d=Math.min(2,devicePixelRatio||1);const px=r.width*r.height*d*d;if(px>2.2e6)d*=Math.sqrt(2.2e6/px);/* the field is smooth anyway; extra pixels only cost time */cv.width=Math.max(1,r.width*d|0);cv.height=Math.max(1,r.height*d|0)}
+function resize(){const r=cv.getBoundingClientRect();let d=Math.min(2,devicePixelRatio||1);const px=r.width*r.height*d*d;if(px>2.2e6)d*=Math.sqrt(2.2e6/px);/* the field is smooth anyway; extra pixels only cost time */const w=Math.max(1,r.width*d|0),h=Math.max(1,r.height*d|0);if(cv.width!=w)cv.width=w;if(cv.height!=h)cv.height=h}
 new ResizeObserver(resize).observe(cv);resize();
 
 function draw(){try{
@@ -1140,7 +1140,14 @@ function showErr(where,e){const msg=String(e&&e.message||e||'');if(/ResizeObserv
   d.textContent='Starbirth hit '+errSeen.size+' error'+(errSeen.size>1?'s':'')+' (tap to hide):\n'+[...errSeen.keys()].map(k=>'• '+k).join('\n')+(st?'\n'+st:'')}catch{}}
 window.addEventListener('error',e=>showErr('page',e.error||e.message));
 window.addEventListener('unhandledrejection',e=>showErr('promise',e.reason));
-function loop(now){requestAnimationFrame(loop);const dt=lastT?Math.min(.1,(now-lastT)/1000):1/60;lastT=now;const f=dt*60;
+let lostAt=0,probeN=0;
+function surfacesLost(){if(ctx.isContextLost?.()||octx.isContextLost?.())return true;
+ // fallback for browsers without isContextLost: every 2 s, check that the offscreen field really holds what was put there
+ if(++probeN%120)return false;let i=-1,best=0;for(let k=0;k<img.data.length;k+=4*61){const v=img.data[k]+img.data[k+1]+img.data[k+2];if(v>best){best=v;i=k}}
+ if(best<120)return false;const p=i/4,x=p%W,y=p/W|0,q=octx.getImageData(x,y,1,1).data;return q[0]+q[1]+q[2]<best*.25}
+function recoverSurfaces(){const w=cv.width,h=cv.height;cv.width=1;cv.width=w;cv.height=h;off.width=1;off.width=W;off.height=H;img=octx.createImageData(W,H);buildSprites();lostAt=0}
+cv.addEventListener('contextlost',e=>{lostAt=performance.now()});cv.addEventListener('contextrestored',()=>{buildSprites();lostAt=0});
+function loop(now){requestAnimationFrame(loop);try{if(surfacesLost())recoverSurfaces()}catch(e){showErr('canvas recovery',e)}const dt=lastT?Math.min(.1,(now-lastT)/1000):1/60;lastT=now;const f=dt*60;
  try{applyTool(f);if(!paused){acc=Math.min(acc+f*P.speed,P.speed+.999);let n=0;while(acc>=1&&n<P.speed){step();acc-=1;n++}}}catch(e){showErr('simulation',e)}
  try{draw()}catch(e){showErr('drawing',e)}
  try{if(++fr%10==0)stats()}catch(e){showErr('stats',e)}}
