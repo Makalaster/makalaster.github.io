@@ -97,3 +97,19 @@ Settings save automatically in your browser's local storage and come back next t
 ### Randomize
 
 **Randomize settings** in the Save tab rolls new physics, star mix and exotic objects within ranges that stay interesting, then starts a new nebula. Tick **Include colors** to roll a palette too, and use **Undo** to go back. It's also available on the full-screen bar.
+
+### More objects
+
+Each has its own toggle in the Stars tab:
+
+- **Planetary nebulae and white dwarfs:** medium stars end as a soft glowing ring and leave a tiny white dwarf.
+- **White dwarf supernovae:** a white dwarf drifting through dense gas slowly gathers it until it blows up.
+- **Jets from newborn stars:** some new stars fire short twin jets that cut narrow channels.
+- **Quasar jets:** a black hole feeding hard fires twin beams across the field.
+- **Magnetars:** some pulsars are born as magnetars that throw sudden flares.
+- **Black holes devour pulsars:** a pulsar spirals into a black hole and is torn apart in a kilonova.
+- **White holes revive pulsars:** a white hole pushes pulsars away and spins them back up.
+
+Black holes also start dying early if they go hungry (little gas within reach, or moving too fast to feed), and with **Click a black hole to collapse it** on, a click sets one off. White hole pour speed is adjustable. Planetary nebulae, white dwarf supernovae, jets and magnetars each have a chance slider too.
+
+In full screen the screen stays awake (turn off **Keep screen on in full screen** in the Display tab).
