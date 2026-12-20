@@ -894,7 +894,7 @@ function step(){
 }
 
 /* ---------- tools ---------- */
-const cv=$('cv'),ctx=cv.getContext('2d'),stage=$('stage');
+let cv=$('cv'),ctx=cv.getContext('2d');const stage=$('stage');
 let ptr=null,starTick=0;
 function toGrid(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}}
 // with the collapse toggle on, a click on (or right beside) a black hole starts its dying sequence instead of using the tool
@@ -957,16 +957,16 @@ buildLut();
 function kelvin(T){T/=100;let r,g,b;
  r=T<=66?255:329.7*Math.pow(T-60,-.1332);g=T<=66?99.47*Math.log(T)-161.1:288.1*Math.pow(T-60,-.0755);b=T>=66?255:T<=19?0:138.5*Math.log(T-10)-305;
  const c=v=>Math.max(0,Math.min(255,v|0));return[c(r),c(g),c(b)]}
-const NB=28,sprites=[];
+const NB=28;
 function bucket(T){return Math.max(0,Math.min(NB-1,Math.round(Math.log(T/2600)/Math.log(42000/2600)*(NB-1))))}
-function buildSprites(){sprites.length=0;for(let b=0;b<NB;b++){const T=2600*Math.pow(42000/2600,b/(NB-1)),[r,g,bl]=kelvin(T),s=document.createElement('canvas');s.width=s.height=64;
- const c=s.getContext('2d'),gr=c.createRadialGradient(32,32,0,32,32,32);
+let atlas=null;function buildSprites(){atlas=document.createElement('canvas');atlas.width=64*NB;atlas.height=64;const ac=atlas.getContext('2d');for(let b=0;b<NB;b++){const T=2600*Math.pow(42000/2600,b/(NB-1)),[r,g,bl]=kelvin(T);ac.save();ac.translate(b*64,0);
+ const c=ac,gr=c.createRadialGradient(32,32,0,32,32,31);
  gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.12,`rgba(${r},${g},${bl},1)`);gr.addColorStop(.35,`rgba(${r},${g},${bl},.35)`);gr.addColorStop(1,`rgba(${r},${g},${bl},0)`);
- c.fillStyle=gr;c.fillRect(0,0,64,64);sprites.push(s)}}buildSprites();
+ c.fillStyle=gr;c.fillRect(0,0,64,64);ac.restore()}}buildSprites();
 const CLS=[['O',30000,'#9bb4ff'],['B',10000,'#c4d4ff'],['A',7500,'#ffffff'],['F',6000,'#fff4c0'],['G',5200,'#ffe066'],['K',3700,'#ffa040'],['M',0,'#ff2a1a']];
 const clsOf=T=>CLS.findIndex(c=>T>=c[1]);
 function resize(){const r=cv.getBoundingClientRect();let d=Math.min(2,devicePixelRatio||1);const px=r.width*r.height*d*d;if(px>2.2e6)d*=Math.sqrt(2.2e6/px);/* the field is smooth anyway; extra pixels only cost time */const w=Math.max(1,r.width*d|0),h=Math.max(1,r.height*d|0);if(cv.width!=w)cv.width=w;if(cv.height!=h)cv.height=h}
-new ResizeObserver(resize).observe(cv);resize();
+const ro=new ResizeObserver(resize);ro.observe(cv);resize();
 
 function draw(){try{
  const d=img.data,op=P.opacity,con=P.showContour,hs=K.heatShow;
@@ -989,7 +989,7 @@ function draw(){try{
  if(P.glow){
   ctx.globalCompositeOperation='lighter';
   for(const s of stars){const fade=(s.giant?.9:Math.min(1,s.age/12))*(.4+.6*Math.min(1,s.m/1.5)),rad=sx*(s.giant?3.2:1)*(0.45+0.55*Math.pow(s.m,.4))*1.7;
-   ctx.globalAlpha=fade;ctx.drawImage(sprites[bucket(s.T)],s.x*sx-rad,s.y*sy-rad,rad*2,rad*2)}
+   ctx.globalAlpha=fade;ctx.drawImage(atlas,bucket(s.T)*64,0,64,64,s.x*sx-rad,s.y*sy-rad,rad*2,rad*2)}
   ctx.globalAlpha=1;
   for(const f of flashes)wrapAt(f.x,f.y,f.r*1.3,(fx,fy)=>{const k=f.t/K.flashLife,R=f.r*sx*(0.3+k),g=ctx.createRadialGradient(fx*sx,fy*sy,0,fx*sx,fy*sy,R);
    g.addColorStop(0,`rgba(255,250,235,${(1-k)*.9})`);g.addColorStop(.5,`rgba(255,160,80,${(1-k)*.4})`);g.addColorStop(1,'rgba(255,90,40,0)');
@@ -1140,14 +1140,19 @@ function showErr(where,e){const msg=String(e&&e.message||e||'');if(/ResizeObserv
   d.textContent='Starbirth hit '+errSeen.size+' error'+(errSeen.size>1?'s':'')+' (tap to hide):\n'+[...errSeen.keys()].map(k=>'• '+k).join('\n')+(st?'\n'+st:'')}catch{}}
 window.addEventListener('error',e=>showErr('page',e.error||e.message));
 window.addEventListener('unhandledrejection',e=>showErr('promise',e.reason));
-let lostAt=0,probeN=0;
+let probeN=0,strikes=0;
+function brightPixel(){let i=-1,best=0;for(let k=0;k<img.data.length;k+=4*61){const v=img.data[k]+img.data[k+1]+img.data[k+2];if(v>best){best=v;i=k}}return best<120?null:{p:i/4,best}}
 function surfacesLost(){if(ctx.isContextLost?.()||octx.isContextLost?.())return true;
- // fallback for browsers without isContextLost: every 2 s, check that the offscreen field really holds what was put there
- if(++probeN%120)return false;let i=-1,best=0;for(let k=0;k<img.data.length;k+=4*61){const v=img.data[k]+img.data[k+1]+img.data[k+2];if(v>best){best=v;i=k}}
- if(best<120)return false;const p=i/4,x=p%W,y=p/W|0,q=octx.getImageData(x,y,1,1).data;return q[0]+q[1]+q[2]<best*.25}
-function recoverSurfaces(){const w=cv.width,h=cv.height;cv.width=1;cv.width=w;cv.height=h;off.width=1;off.width=W;off.height=H;img=octx.createImageData(W,H);buildSprites();lostAt=0}
-cv.addEventListener('contextlost',e=>{lostAt=performance.now()});cv.addEventListener('contextrestored',()=>{buildSprites();lostAt=0});
-function loop(now){requestAnimationFrame(loop);try{if(surfacesLost())recoverSurfaces()}catch(e){showErr('canvas recovery',e)}const dt=lastT?Math.min(.1,(now-lastT)/1000):1/60;lastT=now;const f=dt*60;
+ // every 2 s, read back one bright field pixel from the hidden buffer and from the visible canvas: a dropped surface reads back dark
+ if(++probeN%120)return false;const b=brightPixel();if(!b)return false;const x=b.p%W,y=b.p/W|0;
+ const q=octx.getImageData(x,y,1,1).data;if(q[0]+q[1]+q[2]<b.best*.25)return true;
+ if(holes.some(h=>Math.hypot(h.x-x,h.y-y)<12))return false; // black holes are drawn dark on purpose
+ const v=ctx.getImageData(Math.min(cv.width-1,(x+.5)*cv.width/W|0),Math.min(cv.height-1,(y+.5)*cv.height/H|0),1,1).data;return v[0]+v[1]+v[2]<b.best*.25}
+function freshCanvas(){const n=document.createElement('canvas');n.id='cv';n.className=cv.className;cv.replaceWith(n);ro.unobserve(cv);cv=n;ctx=cv.getContext('2d');watchCanvas();ro.observe(cv);cv.width=1;resize()}
+function recoverSurfaces(){strikes++;if(strikes>1)freshCanvas();else{const w=cv.width,h=cv.height;cv.width=1;cv.width=w;cv.height=h}
+ off.width=1;off.width=W;off.height=H;img=octx.createImageData(W,H);buildSprites()}
+function watchCanvas(){cv.addEventListener('contextrestored',()=>buildSprites())}watchCanvas();
+function loop(now){requestAnimationFrame(loop);try{if(surfacesLost())recoverSurfaces();else if(probeN%120==0)strikes=0}catch(e){showErr('canvas recovery',e)}const dt=lastT?Math.min(.1,(now-lastT)/1000):1/60;lastT=now;const f=dt*60;
  try{applyTool(f);if(!paused){acc=Math.min(acc+f*P.speed,P.speed+.999);let n=0;while(acc>=1&&n<P.speed){step();acc-=1;n++}}}catch(e){showErr('simulation',e)}
  try{draw()}catch(e){showErr('drawing',e)}
  try{if(++fr%10==0)stats()}catch(e){showErr('stats',e)}}
