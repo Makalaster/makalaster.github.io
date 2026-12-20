@@ -108,9 +108,14 @@ aside h2{font:600 15px/1.2 Sora,Inter,sans-serif;margin:0 0 6px;color:var(--cyan
 .sl{display:grid;grid-template-columns:1fr auto;font-size:14px;margin-top:4px}
 .sl output{color:var(--mute);font-variant-numeric:tabular-nums}
 .sl input{grid-column:1/-1;width:100%;accent-color:var(--hot);height:24px}
-.ck{display:flex;align-items:center;gap:8px;font-size:14px;min-height:30px;cursor:pointer}
-.ck input{width:18px;height:18px;accent-color:var(--hot)}
-.cks{display:grid;grid-template-columns:1fr 1fr}
+.ck{display:flex;align-items:center;gap:8px;font-size:14px;min-height:30px;cursor:pointer;line-height:1.25}
+.ck input{flex:none;width:18px;height:18px;margin:0;accent-color:var(--hot)}
+.objs{display:flex;flex-direction:column;gap:2px;margin-top:4px}
+.obj .note.sub{margin-top:-4px}
+.obj .kids{margin-left:26px}
+.obj.off>.kids,.obj.off>.note{opacity:.45}
+.cks{display:grid;grid-template-columns:1fr 1fr;row-gap:2px;column-gap:8px}
+.fsgrp .ck{font-size:13px}
 textarea{width:100%;height:84px;font-size:13px;background:#070918;border:1px solid var(--line);border-radius:8px;padding:6px}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-top:8px}
 .cols label{display:flex;align-items:center;gap:8px;font-size:14px;min-height:36px;cursor:pointer}
@@ -146,7 +151,8 @@ textarea{height:140px}
 button[data-armed]{background:var(--hot)!important;color:#140800;border-color:var(--hot)!important;font-weight:600}
 .fsgrp{margin-top:8px}
 .fsgrp b{display:block;font-size:13px;color:var(--cyan);font-weight:600;margin-bottom:2px}
-.fsgrp .cks{grid-template-columns:1fr 1fr}
+.fsgrp .cks{grid-template-columns:1fr 1fr;column-gap:8px}
+.fscat{display:block;font-style:normal;font-size:12px;color:var(--mute);margin:6px 0 0}
 details summary{cursor:pointer;font:600 15px Sora,Inter,sans-serif;color:var(--cyan)}
 </style>
 <aside>
@@ -185,7 +191,7 @@ details summary{cursor:pointer;font:600 15px Sora,Inter,sans-serif;color:var(--c
     <div>
       <h2>Simulation</h2>
       <div id="speedBox"></div>
-      <div class="cks" id="fieldCks"></div>
+      <div class="objs" id="fieldCks"></div>
     </div>
   </section>
   <section class="tp" role="tabpanel" id="tp-gas" aria-labelledby="tab-gas" hidden>
@@ -213,20 +219,17 @@ details summary{cursor:pointer;font:600 15px Sora,Inter,sans-serif;color:var(--c
     </div>
     <div>
       <h2>Black holes</h2>
-      <p class="note">With spontaneous black holes on, the densest knots of gas sometimes collapse into one. When a hole's lifespan runs out it flickers, shrinks and bursts, throwing its mass back out as a hot shell. Rogue holes are born moving and drift across the field. Nearby holes pull on each other, spiral together and merge, sending a ripple through the gas; a hard recoil can fling the merged hole off as a rogue. A hole that swallows 90% of all the matter starts dying at once, whatever its lifespan, and so does one that goes hungry for a few seconds because little gas lies within its reach or it's moving too fast to feed. With collapse on, click a black hole to make it die.</p>
-      <div class="cks" id="bhCks"></div>
+      <p class="note">Holes swallow nearby gas and stars. One bursts back out as a hot shell when its lifespan runs out, when it has eaten 90% of all matter, or when it goes hungry for a few seconds. Rogue holes are born moving and drift across the field.</p>
       <div id="bhSl"></div>
+      <div class="objs" id="bhObj"></div>
     </div>
     <div>
       <h2>Exotic objects</h2>
-      <p class="note">Pulsars form when some massive stars go nova: their sweeping beams heat the gas, then they spin down and fade. White holes can form when a black hole dies: nothing can enter them, and they pour their mass back out until they're empty. A black hole near a white hole is drawn in but shoved back by its outflow, so it hovers and feeds; one heavy enough to push through collides, and both vanish in a huge burst.</p>
-      <div class="cks" id="exCks"></div>
-      <div id="exSl"></div>
+      <div class="objs" id="exObj"></div>
     </div>
     <div>
-      <h2>More objects</h2>
-      <p class="note">Medium stars end as a glowing planetary nebula ring and leave a tiny white dwarf, which drifts and slowly gathers gas until it can blow up as a supernova. Newborn stars fire short twin jets. A black hole feeding hard fires quasar jets. Some pulsars are born as magnetars that throw sudden flares instead of beams. Black holes pull pulsars in and tear them apart in a kilonova; white holes push them away and spin them back up.</p>
-      <div class="cks" id="moreCks"></div>
+      <h2>Star remnants</h2>
+      <div class="objs" id="remObj"></div>
     </div>
   </section>
   <section class="tp" role="tabpanel" id="tp-look" aria-labelledby="tab-look" hidden>
@@ -294,7 +297,7 @@ const SL={
  vortexG:['Center vortex',0,10,.01,0,'sq'],
  vortexS:['Star vortices',0,10,.01,0,'sq'],
  arms:['Spiral arms',1,8,1,4],
- vortexP:['Vortex pressure constant',-50,150,1,20],
+ vortexP:['Vortex pressure constant',-150,150,1,20],
  gasDiss:['Gas dissipation',0,1000,1,100,'sq'],
  heatDiss:['Heat dissipation',0,1,.01,.5],
  cooling:['Global cooling rate',0,1000,.1,5,'sq'],
@@ -308,8 +311,8 @@ const SL={
  pulChance:['Pulsar chance',0,1,.01,.5,'sq'],
  whChance:['White hole chance',0,1,.01,.3,'sq'],
  whPour:['White hole pour speed',.25,4,.05,1],
- pnChance:['Planetary nebula chance',0,1,.01,1],
- wdChance:['White dwarf supernova chance',0,1,.01,.4,'sq'],
+ pnChance:['Nebula chance',0,1,.01,1],
+ wdChance:['Supernova chance',0,1,.01,.4,'sq'],
  jetChance:['Jet chance',0,1,.01,.12,'sq'],
  magChance:['Magnetar chance',0,1,.01,.3],
  speed:['Sim speed',1,6,1,2],
@@ -333,9 +336,15 @@ function migVortex(o){if(!o||!('vmode' in o)||('vortexS' in o))return o;o={...o}
 const FS_PAGES=['Paint','New field','Settings','View'];
 const FSI=[['tool:heat','Paint','Heat'],['tool:gas','Paint','Gas'],['tool:star','Paint','Stars'],['tool:hole','Paint','Black hole'],['sl:brush','Paint'],['step','Paint','Step'],
  ['gen:neb','New field','Nebula'],['gen:star','New field','Starfield'],['gen:bar','New field','Bar'],['gen:bang','New field','Big Bang'],['gen:flat','New field','Flat gas'],
- ...['nova','vortexG','vortexS','arms','gravity','speed','starTemp','life','maxStars','bhChance','bhLife','rogue','pulChance','whChance','whPour','pnChance','wdChance','jetChance','magChance','gfreq','vortexP','gasDiss','heatDiss','cooling'].map(k=>['sl:'+k,'Settings']),
- ['rand:go','Settings','Randomize'],...['bhSpont','bhMerge','bhClick','planetary','wdSN','jets','quasars','magnetars','bhPulsar','whPulsar','pulsars','whites','wrap','conserve','cull','oGas'].map(k=>['tg:'+k,'Settings']),
- ...['showStats','glow','showVec','showQuad','showContour'].map(k=>['tg:'+k,'View']),['pal:next','View','Next palette'],['sl:opacity','View']];
+ // Settings, grouped as on the tabs (the bar shows them in this order too)
+ ...[['Simulation','sl:speed','rand:go','tg:conserve','tg:oGas','tg:cull','tg:wrap'],
+  ['Gas','sl:gravity','sl:gfreq','sl:vortexG','sl:vortexS','sl:vortexP','sl:arms','sl:gasDiss','sl:heatDiss','sl:cooling'],
+  ['Stars','sl:starTemp','sl:life','sl:nova','sl:maxStars'],
+  ['Black holes','sl:bhLife','sl:rogue','tg:bhSpont','sl:bhChance','tg:bhMerge','tg:bhClick','tg:quasars'],
+  ['Exotic objects','tg:pulsars','sl:pulChance','tg:magnetars','sl:magChance','tg:bhPulsar','tg:whPulsar','tg:whites','sl:whChance','sl:whPour'],
+  ['Star remnants','tg:planetary','sl:pnChance','tg:wdSN','sl:wdChance','tg:jets','sl:jetChance']]
+  .flatMap(([cat,...ids])=>ids.map(id=>[id,'Settings',id=='rand:go'?'Randomize':undefined,cat])),
+ ...['showStats','glow','showVec','showQuad','showContour','keepAwake'].map(k=>['tg:'+k,'View']),['pal:next','View','Next palette'],['sl:opacity','View']];
 const FSID=new Set(FSI.map(f=>f[0]));
 P.fsItems=['tool:heat','tool:gas','tool:star','tool:hole','gen:neb','gen:star','gen:bar','gen:bang','gen:flat','sl:nova','sl:vortexG','sl:vortexS','sl:arms','tg:bhSpont','sl:bhChance','tg:showStats','tg:glow','pal:next','rand:go'];
 P.sv=3; // settings version: 2 = gas/heat/cooling sliders in the original's units; 3 = vortex pressure in the original's units
@@ -357,11 +366,19 @@ $('armSl').innerHTML=slHTML(['arms']);
 $('gasSl').innerHTML=slHTML(['gasDiss','heatDiss','cooling']);
 
 $('starSl').innerHTML=slHTML(['starTemp','life','nova','maxStars']);
-$('bhCks').innerHTML=ckHTML(['bhSpont','bhMerge','bhClick']);
-$('bhSl').innerHTML=slHTML(['bhChance','bhLife','rogue']);
-$('exCks').innerHTML=ckHTML(['pulsars','whites']);
-$('moreCks').innerHTML=ckHTML(['planetary','wdSN','jets','quasars','magnetars','bhPulsar','whPulsar']);$('moreCks').insertAdjacentHTML('afterend','<div id="moreSl"></div>');$('moreSl').innerHTML=slHTML(['pnChance','wdChance','jetChance','magChance']);
-$('exSl').innerHTML=slHTML(['pulChance','whChance','whPour']);
+$('bhSl').innerHTML=slHTML(['bhLife','rogue']);
+// each object: its toggle, a one-line note, then its own sliders and dependent options, dimmed while it's off
+const objHTML=([k,note,sl=[],kids=[]])=>`<div class="obj" data-ck="${k}">${ckHTML([k])}${note?`<p class="note sub">${note}</p>`:''}${sl.length||kids.length?`<div class="kids">${slHTML(sl)}${kids.map(objHTML).join('')}</div>`:''}</div>`;
+$('bhObj').innerHTML=[['bhSpont','The densest knots of gas sometimes collapse into a hole.',['bhChance']],
+ ['bhMerge','Nearby holes spiral together and merge, and a hard recoil can fling one off as a rogue. A hole near a white hole hovers and feeds, or pushes through and both burst.'],
+ ['bhClick',''],['quasars','A hole feeding hard fires twin beams across the field.']].map(objHTML).join('');
+$('exObj').innerHTML=[['pulsars','Some massive stars leave one when they go nova; its sweeping beams heat the gas.',['pulChance'],
+  [['magnetars','Throw sudden flares instead of sweeping beams.',['magChance']],['bhPulsar','Pulsars spiral in and are torn apart in a kilonova.'],['whPulsar','White holes push pulsars away and spin them back up.']]],
+ ['whites','Can form when a black hole dies, pouring its mass back out until empty.',['whChance','whPour']]].map(objHTML).join('');
+$('remObj').innerHTML=[['planetary','Medium stars end as a glowing ring and leave a tiny white dwarf.',['pnChance'],
+  [['wdSN','A white dwarf drifting through dense gas slowly fills up, then blows.',['wdChance']]]],
+ ['jets','Some newborn stars fire short twin jets.',['jetChance']]].map(objHTML).join('');
+function syncObj(){for(const o of document.querySelectorAll('.obj'))o.classList.toggle('off',!P[o.dataset.ck])}
 const TABS=['play','gas','stars','look','save'];let tab='play';
 function setTab(t,focus){if(!TABS.includes(t))return;tab=t;for(const n of TABS){const b=$('tab-'+n),on=n==t;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;$('tp-'+n).hidden=!on}
  if(t=='save')$('preset').value=JSON.stringify(P,null,1);
@@ -372,14 +389,14 @@ $('tabs').addEventListener('keydown',e=>{const k=TABS.indexOf(tab);let n=-1;
  if(n>=0){e.preventDefault();setTab(TABS[n],true)}});
 try{const t=localStorage.getItem('starbirth-tab');if(t)setTab(t)}catch{}
 $('dispSl').innerHTML=slHTML(['opacity']);
-$('fieldCks').innerHTML=ckHTML(['conserve','oGas','cull','wrap']);$('ck_oGas').classList.add('sub');$('ck_oGas').insertAdjacentHTML('afterend','<p class="note sub" id="oGasNote">Only with Conserve mass off. Without this, gas never appears as it moves, and the field slowly thins as stars burn it. With it, expanding hot gas gains mass too, so the total rises and falls with the heat, as in the original.</p>');
+$('fieldCks').innerHTML=ckHTML(['conserve','oGas','cull','wrap']);$('ck_oGas').classList.add('sub');$('ck_oGas').insertAdjacentHTML('afterend','<p class="note sub" id="oGasNote">Expanding hot gas gains mass and stars burn it, so the total rises and falls with the heat, as in the original. Off, the field slowly thins.</p>');
 $('dispCks').innerHTML=ckHTML(['showStats','glow','showVec','showQuad','showContour','keepAwake']);
 $('dispCol').innerHTML=Object.keys(COL).map(k=>`<label><input type="color" id="k_${k}">${COL[k][0]}</label>`).join('');
 $('pals').innerHTML=Object.keys(PALS).map(n=>{const c=PALS[n];return`<button data-p="${n}" style="background:linear-gradient(90deg,${c[0]},${c[1]} 40%,${c[2]} 72%,${c[3]})">${n}</button>`}).join('');
 const fmt=(k,v)=>k=='whPour'?(+v).toFixed(2)+'×':['bhChance','rogue','pulChance','whChance','pnChance','wdChance','jetChance','magChance'].includes(k)?(v<.01&&v>0?(v*100).toFixed(1):Math.round(v*100))+'%':k=='bhLife'?(v>=125?'Forever':v+' s'):isSq(k)?(v<.1?(+v).toFixed(3):v<1?(+v).toFixed(2):(+v).toFixed(1)):SL[k][3]>=1?String(v|0):(+v).toFixed(SL[k][3]<.001?4:SL[k][3]<.01?3:2);
 function syncDeps(){const d={pnChance:P.planetary,wdChance:P.planetary&&P.wdSN,jetChance:P.jets,magChance:P.pulsars&&P.magnetars};for(const k in d)$('s_'+k).disabled=!d[k];refreshFs()}
 function syncGasOpt(){const off=!P.conserve;$('ck_oGas').style.display=off?'':'none';$('oGasNote').style.display=off?'':'none'}
-function syncUI(){syncGasOpt();syncDeps();
+function syncUI(){syncObj();syncGasOpt();syncDeps();
  for(const k in SL){$('s_'+k).value=isSq(k)?sqPos(k):P[k];$('o_'+k).textContent=fmt(k,P[k])}
  for(const k in CK)$('c_'+k).checked=P[k];
  for(const k in COL)$('k_'+k).value=P[k];
@@ -391,7 +408,7 @@ function syncUI(){syncGasOpt();syncDeps();
  buildFsChooser();buildFsBar();
 }
 for(const k in SL)$('s_'+k).addEventListener('input',e=>{P[k]=isSq(k)?sqVal(k,+e.target.value):+e.target.value;$('o_'+k).textContent=fmt(k,P[k]);if(k=='vortexG')$('s_arms').disabled=!(P.vortexG>0);refreshFs()});
-for(const k in CK)$('c_'+k).addEventListener('change',e=>{P[k]=e.target.checked;if(k=='keepAwake')syncWake();if(['planetary','wdSN','jets','pulsars','magnetars'].includes(k))syncDeps();if(k=='conserve')syncGasOpt();if(k=='wrap')buildNbr();if(k=='bhSpont')$('s_bhChance').disabled=!P.bhSpont;if(k=='pulsars')$('s_pulChance').disabled=!P.pulsars;if(k=='whites')$('s_whChance').disabled=$('s_whPour').disabled=!P.whites;refreshFs()});
+for(const k in CK)$('c_'+k).addEventListener('change',e=>{P[k]=e.target.checked;syncObj();if(k=='keepAwake')syncWake();if(['planetary','wdSN','jets','pulsars','magnetars'].includes(k))syncDeps();if(k=='conserve')syncGasOpt();if(k=='wrap')buildNbr();if(k=='bhSpont')$('s_bhChance').disabled=!P.bhSpont;if(k=='pulsars')$('s_pulChance').disabled=!P.pulsars;if(k=='whites')$('s_whChance').disabled=$('s_whPour').disabled=!P.whites;refreshFs()});
 for(const k in COL)$('k_'+k).addEventListener('input',e=>{P[k]=e.target.value;buildLut();$('preset').value=JSON.stringify(P,null,1)});
 $('pals').addEventListener('click',e=>{const c=PALS[e.target.dataset?.p];if(!c)return;Object.keys(COL).forEach((k,i)=>P[k]=c[i]);buildLut();syncUI()});
 const clsCol=['#9bb4ff','#c4d4ff','#ffffff','#fff4c0','#ffe066','#ffa040','#ff2a1a'];
@@ -425,9 +442,14 @@ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement
 $('fsB').onclick=()=>setFs(true);$('fsExit').onclick=()=>setFs(false);$('fsPause').onclick=()=>setPause(!paused);
 // swipeable pages of controls; each control drives the matching panel control, so every side effect stays in one place
 const GENB={neb:'gNeb',star:'gStar',bar:'gBar',bang:'gBang',flat:'reset'};
-const fsLabel=([id,,lb])=>lb||(id.startsWith('sl:')?SL[id.slice(3)][0]:CK[id.slice(3)][0]);
+// shorter names for the full-screen bar and its chooser, where long labels don't fit
+const FSHORT={oGas:'Hot gas swells',cull:'Cull red giants',bhSpont:'Spontaneous holes',bhChance:'Hole collapse chance',bhMerge:'Holes merge',bhClick:'Click to collapse',quasars:'Quasar jets',
+ bhPulsar:'Holes eat pulsars',whPulsar:'White holes revive pulsars',planetary:'Planetary nebulae',wdSN:'White dwarf supernovae',jets:'Newborn star jets',wdChance:'Supernova chance',pnChance:'Nebula chance',vortexP:'Vortex pressure',keepAwake:'Keep screen on'};
+const fsLabel=([id,,lb])=>{if(lb)return lb;const k=id.slice(3);return FSHORT[k]||(id.startsWith('sl:')?SL[k][0]:CK[k][0])};
 function buildFsChooser(){const on=new Set(P.fsItems);
- $('fsChoose').innerHTML=FS_PAGES.map(pg=>`<div class="fsgrp"><b>${pg}</b><div class="cks">`+FSI.filter(f=>f[1]==pg).map(f=>`<label class="ck"><input type="checkbox" data-fs="${f[0]}"${on.has(f[0])?' checked':''}>${fsLabel(f)}</label>`).join('')+'</div></div>').join('')}
+ const box=f=>`<label class="ck"><input type="checkbox" data-fs="${f[0]}"${on.has(f[0])?' checked':''}>${fsLabel(f)}</label>`;
+ $('fsChoose').innerHTML=FS_PAGES.map(pg=>{const items=FSI.filter(f=>f[1]==pg),cats=[...new Set(items.map(f=>f[3]).filter(Boolean))];
+  return `<div class="fsgrp"><b>${pg}</b>`+(cats.length?cats.map(c=>`<i class="fscat">${c}</i><div class="cks">${items.filter(f=>f[3]==c).map(box).join('')}</div>`).join(''):`<div class="cks">${items.map(box).join('')}</div>`)+'</div>'}).join('')}
 $('fsChoose').addEventListener('change',e=>{const id=e.target.dataset?.fs;if(!id)return;const set=new Set(P.fsItems);e.target.checked?set.add(id):set.delete(id);
  P.fsItems=FSI.map(f=>f[0]).filter(x=>set.has(x));buildFsBar()});
 $('fsDefault').onclick=()=>{P.fsItems=[...DEFAULTS.fsItems];buildFsChooser();buildFsBar()};
@@ -592,11 +614,12 @@ let armsBuilt=null;
 // as in the original: the inward pull and the spiral wave stay in a core around the center, while the spin reaches
 // much farther and fades gently, so the galaxy grows from the middle and its expanding rings get wound into arms
 // vortex pressure (as in the original) shapes the arms: below 20 they reach farther and pull harder, above 20 the galaxy stays compact
-const vpF=()=>Math.max(-1,Math.min(1,(20-P.vortexP)/70));
-function buildCenter(){armsBuilt=P.arms;vpBuilt=P.vortexP;const f=vpF(),cx=W/2,cy=H/2,rs=K.crs,ro=Math.max(8,K.cro*(1+K.vpReach*f)),crT=Math.max(10,K.crT*(1+f));
+// vortex pressure, as in the original: its sign sets the spin direction (positive clockwise), its size the strength; 0 means no vortex
+const vpS=()=>P.vortexP<0?-1:1,vpM=()=>Math.sqrt(Math.abs(P.vortexP)/20);
+function buildCenter(){armsBuilt=P.arms;vpBuilt=vpS();const sg=vpS(),cx=W/2,cy=H/2,rs=K.crs,ro=K.cro,crT=K.crT;
  for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){const dx=x+.5-cx,dy=y+.5-cy,r=Math.hypot(dx,dy)||1e-6,th=Math.atan2(dy,dx),out=1/(1+(r/ro)**4);
-  const T=r/(r+K.crc)/(1+r/crT),F=2*rs*r/(r*r+rs*rs)*out;spA[i]=P.arms*th-K.pitch*Math.log(r+1);spE[i]=out*Math.min(1,r/12);
-  rdM[i]=F;tnX[i]=-dy/r*T;tnY[i]=dx/r*T;rdX[i]=-dx/r*F;rdY[i]=-dy/r*F}}
+  const T=r/(r+K.crc)/(1+r/crT),F=2*rs*r/(r*r+rs*rs)*out;spA[i]=P.arms*th-sg*K.pitch*Math.log(r+1);spE[i]=out*Math.min(1,r/12);
+  rdM[i]=F;tnX[i]=-dy/r*T*sg;tnY[i]=dx/r*T*sg;rdX[i]=-dx/r*F;rdY[i]=-dy/r*F}}
 let wk=null,spPh=0,vpBuilt=null; // precomputed whirl kernel: offsets and tangential weights
 function starWhirl(VW){
  if(!wk||wk.R!=K.wR||wk.r0!=K.wr0){const R=K.wR,r0=K.wr0*K.wr0,o=[],kx=[],ky=[],ox=[],oy=[];
@@ -799,13 +822,13 @@ function step(){
  if(tick&1||tick<4)blur(gas,dens,K.gblur);blur(heat,hb,K.hblur);
  {const hs=K.oHs,g=K.oPG*hs;for(let i=0;i<N;i++)hb[i]=g*(1-Math.exp(-hb[i]/hs))} // heat pressure levels off, so a hot pinpoint pushes little and spread-out heat pushes a wide front
  // both modes now respond evenly along the slider (the square root undoes the slider's squared curve)
- const SA=K.sa*Math.max(0,1+K.vpArm*vpF()),vc=P.vortexG>0,vs=P.vortexS>0,VW=vc||vs,VC=vc?Math.sqrt(P.vortexG)*K.cg:0;
+ const vm_=vpM(),SA=K.sa*vm_,vc=P.vortexG>0&&P.vortexP!=0,vs=P.vortexS>0,VW=vc||vs,VC=vc?Math.sqrt(P.vortexG)*K.cg*vm_:0;
  if(VW){if(vs)starWhirl(Math.sqrt(P.vortexS)*K.VGs);else{wx.fill(0);wy.fill(0)}
-  if(vc){const a=Math.sqrt(P.vortexG)*K.ct;for(let i=0;i<N;i++){wx[i]+=a*tnX[i];wy[i]+=a*tnY[i]}}
+  if(vc){const a=Math.sqrt(P.vortexG)*K.ct*vm_;for(let i=0;i<N;i++){wx[i]+=a*tnX[i];wy[i]+=a*tnY[i]}}
   capW();wOn=true}
  else if(wOn){wx.fill(0);wy.fill(0);wOn=false} // vortex switched off: clear its swirl so nothing keeps drifting
- if(VC&&(armsBuilt!==P.arms||vpBuilt!==P.vortexP))buildCenter();
- if(VC){spPh+=K.cps;for(let i=0;i<N;i++)spM[i]=spE[i]*Math.cos(spA[i]-spPh)} // spiral density wave: four slowly turning arms that draw gas toward them
+ if(VC&&(armsBuilt!==P.arms||vpBuilt!==vpS()))buildCenter();
+ if(VC){spPh+=K.cps*vpS();for(let i=0;i<N;i++)spM[i]=spE[i]*Math.cos(spA[i]-spPh)} // spiral density wave: four slowly turning arms that draw gas toward them
  if(K.hmix&&(!(tick&1)||tick<4))blur(heat,hw,K.hwide);
  for(let i=0;i<N;i++)t2[i]=gas[i]*gas[i];blur(t2,t2,K.pblur);
  gAcc+=P.gfreq;const doG=gAcc>=1;if(doG)gAcc-=1;
@@ -1104,7 +1127,7 @@ function randomize(){preRand=JSON.parse(JSON.stringify(P));$('undoRand').disable
  const U=(a,b)=>a+(b-a)*Math.random(),L=(d,f)=>d*Math.exp(U(-1,1)*Math.log(f)),ch=p=>Math.random()<p,
   put=(k,v)=>{const [,lo,hi,st]=SL[k];v=Math.min(hi,Math.max(lo,v));P[k]=+(Math.round(v/st)*st).toFixed(4)};
  put('gravity',L(1,2));put('gfreq',U(.3,1));put('vortexG',ch(.45)?U(.3,6):0);put('vortexS',ch(.3)?U(.2,4):0);put('arms',U(2,6.4));
- put('vortexP',U(-40,80));put('gasDiss',L(100,4));put('heatDiss',U(.15,1));put('cooling',L(5,4));put('nova',L(.05,4));
+ put('vortexP',Math.random()<.25?U(-120,-10):U(10,120));put('gasDiss',L(100,4));put('heatDiss',U(.15,1));put('cooling',L(5,4));put('nova',L(.05,4));
  put('starTemp',L(1,2.5));put('life',L(1,3));put('maxStars',L(750,2));
  for(const c of MIX)P['mix'+c[0]]=+(c[3]*L(1,3)).toFixed(2);
  P.bhSpont=ch(.3);put('bhChance',L(.1,3));put('bhLife',U(15,125));put('rogue',L(.05,3));P.bhMerge=ch(.85);

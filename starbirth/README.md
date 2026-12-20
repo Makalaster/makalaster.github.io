@@ -22,7 +22,9 @@ as it heats.
   and a stroke of gas sets off expanding waves of star formation.
 - **Gas:** gravity strength and frequency; a center vortex that spins and gathers
   the gas into a growing spiral galaxy, even from flat gas, with 1 to 8 arms (4 by
-  default); star vortices that whirl gas around each star, winding bubbles and
+  default); vortex pressure (−150 to 150, as in the original) sets the
+  center vortex's spin and strength: positive spins clockwise, negative the same
+  strength counterclockwise, and 0 turns it off; star vortices that whirl gas around each star, winding bubbles and
   outflows into curls (the two can be combined); gas pressure, gas and heat
   dissipation, global cooling.
 - **Stars:** star temperature, lifespan, nova energy (0 to 1: the default is 0.05, and near the top novas blast most of the field clear), max
