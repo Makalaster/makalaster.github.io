@@ -20,14 +20,12 @@ as it heats.
   speed; toggle mass conservation, red-giant culling and edge wrapping.
   **Reset** clears the field to flat gas: nothing happens until you seed it,
   and a stroke of gas sets off expanding waves of star formation.
-- **Gas:** gravity strength and frequency, vortex gravity (0 to 10). Its
-  center is the middle of the field by default: it spins and gathers the gas
-  into a growing spiral galaxy, even from flat gas, with 1 to 8 arms (4 by
-  default). It can instead
-  whirl gas around each star, winding bubbles and outflows into curls, or both.
-  gas pressure, gas and heat dissipation, global cooling.
-- **Stars:** star temperature, lifespan, nova energy (0 to 10: above about
-  0.5 the field floods with hot gas, and near 10 it blows itself out), max
+- **Gas:** gravity strength and frequency; a center vortex that spins and gathers
+  the gas into a growing spiral galaxy, even from flat gas, with 1 to 8 arms (4 by
+  default); star vortices that whirl gas around each star, winding bubbles and
+  outflows into curls (the two can be combined); gas pressure, gas and heat
+  dissipation, global cooling.
+- **Stars:** star temperature, lifespan, nova energy (0 to 1: the default is 0.05, and near the top novas blast most of the field clear), max
   star count, and the
   mix of star classes (O, B, A, F, G, K, M) among new stars. Masses within a
   class follow a realistic lognormal initial mass function.
@@ -57,14 +55,17 @@ F toggles full screen.
 Everything runs in one HTML file with no dependencies. Gas and heat live on a
 200x200 grid. Each tick, gravity (the gradient of smoothed density), gas
 pressure and heat pressure update a damped velocity field; gas and heat are then
-moved with a mass-conserving finite-volume (donor-cell) advection step, diffused
-and cooled. Dense gas cools faster than thin gas, so bubbles stay hot while the
-filaments around them stay blue. The center vortex pulls gas inward and spins it, fading where gas has already
-piled up so the disk grows outward, and a slowly turning four-armed spiral
-density wave draws gas into arms. Swirls are moved with a cubic back-trace, so
-they have no preferred grid direction. Gravity only acts where gas is denser
-than the background, so flat gas stays calm until something gathers it. Stars don't form in hot
-gas, and gas in very hot regions churns and mixes.
+moved with a mass-conserving finite-volume (donor-cell) advection step and
+diffused. Heat stays where it lands and spreads at the heat dissipation rate, so
+each new star clears a growing hole and each nova sends a front rolling through
+the gas, as in the original. Stars have their own motion: gravity pulls them
+toward dense gas and they swing through the filaments. The center vortex pulls
+gas inward and spins it, fading where gas has already piled up so the disk grows
+outward, and a slowly turning spiral density wave draws gas into arms. Swirls are
+moved with a cubic back-trace, so they have no preferred grid direction. Gravity
+only acts where gas is denser than the background, so flat gas stays calm until
+something gathers it. Stars don't form in hot gas. The star mix and lifetimes,
+heat levels and star motion were measured from the original running live.
 
 ## Credits
 
@@ -82,4 +83,17 @@ MIT. See [LICENSE](LICENSE).
 - **Pulsars**: some massive stars leave a spinning neutron star when they go nova. Its two sweeping beams heat the gas and blow a wind bubble, then it spins down and fades. Off by default.
 - **White holes**: a dying black hole may turn into a white hole instead of bursting. Nothing can enter it; it pushes gas and stars away and pours its mass back out until it is empty.
 - **Rogue black holes**: a small share of black holes are born moving and drift across the field, eating a trail.
+- **Black and white holes**: a black hole near a white hole is drawn in but shoved back by the outflow, so it hovers and feeds; once heavy enough it pushes through, and both vanish in a huge burst.
 - **Mergers**: black holes pull on each other and spiral together. When two merge, a gravitational-wave ripple rolls out through the gas, and a hard recoil can fling the merged hole off as a rogue.
+
+### Gas transport
+
+Heat stays where it lands and spreads at the Heat dissipation rate, sending fronts out through the gas, as in the 2008 prototype. With Conserve mass off, the **Original gas transport** toggle in the Gas tab lets the total gas mass breathe up and down as it does in the original.
+
+### Settings between visits
+
+Settings save automatically in your browser's local storage and come back next time you open Starbirth on the same device. Nothing is sent anywhere. Turn off **Remember my settings in this browser** or use **Forget saved settings** in the Save tab to clear them.
+
+### Randomize
+
+**Randomize settings** in the Save tab rolls new physics, star mix and exotic objects within ranges that stay interesting, then starts a new nebula. Tick **Include colors** to roll a palette too, and use **Undo** to go back. It's also available on the full-screen bar.
