@@ -315,7 +315,7 @@ const SL={
  speed:['Sim speed',1,6,1,2],
  opacity:['Gas opacity',0,1,.01,.85]};
 const CK={pulsars:['Pulsars',0],whites:['White holes',1],bhSpont:['Spontaneous black holes',0],bhMerge:['Holes attract, merge and collide',1],bhClick:['Click a black hole to collapse it',0],planetary:['Planetary nebulae and white dwarfs',1],wdSN:['White dwarf supernovae',1],jets:['Jets from newborn stars',1],quasars:['Quasar jets from feeding black holes',1],magnetars:['Magnetars',1],bhPulsar:['Black holes devour pulsars',1],whPulsar:['White holes revive pulsars',1],conserve:['Conserve mass',1],oGas:['Hot gas swells, stars burn gas',0],cull:['Cull red giants',1],wrap:['Wrap edges',0],
- showStats:['Stats',1],glow:['Star glow',1],keepAwake:['Keep screen on in full screen',1],showVec:['Vortex vectors',0],showQuad:['Quad tree',0],showContour:['Contours',0]};
+ showStats:['Stats',1],glow:['Star glow',1],keepAwake:['Keep screen on in full screen',1],softDraw:['Draw without graphics acceleration',0],showVec:['Vortex vectors',0],showQuad:['Quad tree',0],showContour:['Contours',0]};
 const COL={cVoid:['Space','#00000a'],cLow:['Cool gas','#2a38ff'],cHigh:['Warm gas','#ff26c8'],cHeat:['Hot gas','#ffb21f']};
 const PALS={Original:['#00000a','#2a38ff','#ff26c8','#ffb21f'],Emerald:['#010806','#0fa36a','#d4ff4a','#fff3b0'],Crimson:['#080104','#b0103a','#ff7a2a','#ffe9a0'],
  Violet:['#05020c','#6a2cff','#ff4fd8','#c9fbff'],Ice:['#01040a','#1f6fd6','#7fe6ff','#ffffff'],Mono:['#000000','#4a4f5c','#b8bcc6','#ffffff']};
@@ -373,13 +373,13 @@ $('tabs').addEventListener('keydown',e=>{const k=TABS.indexOf(tab);let n=-1;
 try{const t=localStorage.getItem('starbirth-tab');if(t)setTab(t)}catch{}
 $('dispSl').innerHTML=slHTML(['opacity']);
 $('fieldCks').innerHTML=ckHTML(['conserve','oGas','cull','wrap']);$('ck_oGas').classList.add('sub');$('ck_oGas').insertAdjacentHTML('afterend','<p class="note sub" id="oGasNote">Only with Conserve mass off. Without this, gas never appears as it moves, and the field slowly thins as stars burn it. With it, expanding hot gas gains mass too, so the total rises and falls with the heat, as in the original.</p>');
-$('dispCks').innerHTML=ckHTML(['showStats','glow','showVec','showQuad','showContour','keepAwake']);
+$('dispCks').innerHTML=ckHTML(['showStats','glow','showVec','showQuad','showContour','keepAwake','softDraw']);$('ck_softDraw').insertAdjacentHTML('afterend','<p class="note sub">Try this if full screen goes black on your phone. Slower with lots of stars.</p>');
 $('dispCol').innerHTML=Object.keys(COL).map(k=>`<label><input type="color" id="k_${k}">${COL[k][0]}</label>`).join('');
 $('pals').innerHTML=Object.keys(PALS).map(n=>{const c=PALS[n];return`<button data-p="${n}" style="background:linear-gradient(90deg,${c[0]},${c[1]} 40%,${c[2]} 72%,${c[3]})">${n}</button>`}).join('');
 const fmt=(k,v)=>k=='whPour'?(+v).toFixed(2)+'×':['bhChance','rogue','pulChance','whChance','pnChance','wdChance','jetChance','magChance'].includes(k)?(v<.01&&v>0?(v*100).toFixed(1):Math.round(v*100))+'%':k=='bhLife'?(v>=125?'Forever':v+' s'):isSq(k)?(v<.1?(+v).toFixed(3):v<1?(+v).toFixed(2):(+v).toFixed(1)):SL[k][3]>=1?String(v|0):(+v).toFixed(SL[k][3]<.001?4:SL[k][3]<.01?3:2);
 function syncDeps(){const d={pnChance:P.planetary,wdChance:P.planetary&&P.wdSN,jetChance:P.jets,magChance:P.pulsars&&P.magnetars};for(const k in d)$('s_'+k).disabled=!d[k];refreshFs()}
 function syncGasOpt(){const off=!P.conserve;$('ck_oGas').style.display=off?'':'none';$('oGasNote').style.display=off?'':'none'}
-function syncUI(){syncGasOpt();syncDeps();
+function syncUI(){if(P.softDraw!=cvSoft&&typeof ro!='undefined')freshCanvas();syncGasOpt();syncDeps();
  for(const k in SL){$('s_'+k).value=isSq(k)?sqPos(k):P[k];$('o_'+k).textContent=fmt(k,P[k])}
  for(const k in CK)$('c_'+k).checked=P[k];
  for(const k in COL)$('k_'+k).value=P[k];
@@ -391,7 +391,7 @@ function syncUI(){syncGasOpt();syncDeps();
  buildFsChooser();buildFsBar();
 }
 for(const k in SL)$('s_'+k).addEventListener('input',e=>{P[k]=isSq(k)?sqVal(k,+e.target.value):+e.target.value;$('o_'+k).textContent=fmt(k,P[k]);if(k=='vortexG')$('s_arms').disabled=!(P.vortexG>0);refreshFs()});
-for(const k in CK)$('c_'+k).addEventListener('change',e=>{P[k]=e.target.checked;if(k=='keepAwake')syncWake();if(['planetary','wdSN','jets','pulsars','magnetars'].includes(k))syncDeps();if(k=='conserve')syncGasOpt();if(k=='wrap')buildNbr();if(k=='bhSpont')$('s_bhChance').disabled=!P.bhSpont;if(k=='pulsars')$('s_pulChance').disabled=!P.pulsars;if(k=='whites')$('s_whChance').disabled=$('s_whPour').disabled=!P.whites;refreshFs()});
+for(const k in CK)$('c_'+k).addEventListener('change',e=>{P[k]=e.target.checked;if(k=='keepAwake')syncWake();if(k=='softDraw')freshCanvas();if(['planetary','wdSN','jets','pulsars','magnetars'].includes(k))syncDeps();if(k=='conserve')syncGasOpt();if(k=='wrap')buildNbr();if(k=='bhSpont')$('s_bhChance').disabled=!P.bhSpont;if(k=='pulsars')$('s_pulChance').disabled=!P.pulsars;if(k=='whites')$('s_whChance').disabled=$('s_whPour').disabled=!P.whites;refreshFs()});
 for(const k in COL)$('k_'+k).addEventListener('input',e=>{P[k]=e.target.value;buildLut();$('preset').value=JSON.stringify(P,null,1)});
 $('pals').addEventListener('click',e=>{const c=PALS[e.target.dataset?.p];if(!c)return;Object.keys(COL).forEach((k,i)=>P[k]=c[i]);buildLut();syncUI()});
 const clsCol=['#9bb4ff','#c4d4ff','#ffffff','#fff4c0','#ffe066','#ffa040','#ff2a1a'];
@@ -414,7 +414,7 @@ document.addEventListener('visibilitychange',syncWake);
 function setFs(on){fsOn=on;queueMicrotask(syncWake);stage.classList.toggle('fs',on);stage.classList.toggle('fsmin',on&&fsMin);
  if(on){const r=stage.requestFullscreen?.();if(r&&r.catch)r.catch(()=>{})} // if the browser blocks it, the stage still fills the window
  else if(document.fullscreenElement)document.exitFullscreen?.().catch?.(()=>{})
- refit()}
+ refit();try{freshCanvas()}catch(e){showErr('canvas',e)}}
 function toggleFs(){setFs(!fsOn)}
 // full screen: match the screen's shape, keeping at most ~1.5x the normal cell count so phones stay quick
 function fitGrid(){let nw=200,nh=200;if(fsOn){const a=innerWidth/Math.max(1,innerHeight),tot=Math.min(46000,40000*Math.max(a,1/a));
@@ -894,7 +894,7 @@ function step(){
 }
 
 /* ---------- tools ---------- */
-let cv=$('cv'),ctx=cv.getContext('2d');const stage=$('stage');
+let cv=$('cv'),ctx=cv.getContext('2d');let cvSoft=false;const ctxOpts=()=>P.softDraw?{willReadFrequently:true}:{};const stage=$('stage');
 let ptr=null,starTick=0;
 function toGrid(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}}
 // with the collapse toggle on, a click on (or right beside) a black hole starts its dying sequence instead of using the tool
@@ -926,7 +926,7 @@ function applyTool(f=1){
 let toolAcc=0;
 
 /* ---------- rendering ---------- */
-const off=document.createElement('canvas');off.width=W;off.height=H;const octx=off.getContext('2d');let img=octx.createImageData(W,H);
+const off=document.createElement('canvas');off.width=W;off.height=H;const octx=off.getContext('2d',{willReadFrequently:true});let img=octx.createImageData(W,H);
 // reallocate every grid-sized array for the current W,H
 function alloc(){const F=()=>new Float32Array(N),I=()=>new Int32Array(N);
  gas=F();heat=F();vx=F();vy=F();dens=F();wx=F();wy=F();sw=F();hb=F();hw=F();t1=F();t2=F();
@@ -1148,7 +1148,7 @@ function surfacesLost(){if(ctx.isContextLost?.()||octx.isContextLost?.())return 
  const q=octx.getImageData(x,y,1,1).data;if(q[0]+q[1]+q[2]<b.best*.25)return true;
  if(holes.some(h=>Math.hypot(h.x-x,h.y-y)<12))return false; // black holes are drawn dark on purpose
  const v=ctx.getImageData(Math.min(cv.width-1,(x+.5)*cv.width/W|0),Math.min(cv.height-1,(y+.5)*cv.height/H|0),1,1).data;return v[0]+v[1]+v[2]<b.best*.25}
-function freshCanvas(){const n=document.createElement('canvas');n.id='cv';n.className=cv.className;cv.replaceWith(n);ro.unobserve(cv);cv=n;ctx=cv.getContext('2d');watchCanvas();ro.observe(cv);cv.width=1;resize()}
+function freshCanvas(){const n=document.createElement('canvas');n.id='cv';n.className=cv.className;cv.replaceWith(n);ro.unobserve(cv);cv=n;ctx=cv.getContext('2d',ctxOpts());cvSoft=P.softDraw;watchCanvas();ro.observe(cv);cv.width=1;resize()}
 function recoverSurfaces(){strikes++;if(strikes>1)freshCanvas();else{const w=cv.width,h=cv.height;cv.width=1;cv.width=w;cv.height=h}
  off.width=1;off.width=W;off.height=H;img=octx.createImageData(W,H);buildSprites()}
 function watchCanvas(){cv.addEventListener('contextrestored',()=>buildSprites())}watchCanvas();
