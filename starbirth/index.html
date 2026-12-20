@@ -34,7 +34,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:14px;padding:0 1
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
 #stage{position:relative;aspect-ratio:1;width:min(100%,calc(100vh - 110px));margin:auto;background:#000;border-radius:10px;overflow:hidden;border:1px solid var(--line);touch-action:none;cursor:crosshair}
 #cv{width:100%;height:100%;display:block}
-#stats{position:absolute;left:10px;top:10px;background:rgba(5,6,15,.72);backdrop-filter:blur(4px);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;min-width:190px;pointer-events:none}
+#stats{position:absolute;left:10px;top:10px;background:rgba(5,6,15,.72);backdrop-filter:blur(4px);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;min-width:190px;pointer-events:auto;cursor:pointer}
 #stats .r{display:flex;justify-content:space-between;gap:12px}
 #stats .r span:last-child{font-variant-numeric:tabular-nums}
 .cls{display:grid;grid-template-columns:16px 1fr 34px;align-items:center;gap:6px;margin-top:2px}
@@ -900,7 +900,7 @@ function toGrid(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left
 // with the collapse toggle on, a click on (or right beside) a black hole starts its dying sequence instead of using the tool
 function collapseAt(x,y){let best=null,bd=1e9;for(const b of holes){const d=Math.hypot(wd(b.x-x,W),wd(b.y-y,H)),reach=Math.max(4,holeR(b)*2.5);if(d<reach&&d<bd){bd=d;best=b}}
  if(!best)return false;if(best.doomAt==null&&!(best.dy>0))best.doomAt=best.age+K.bhWarn;return true}
-stage.addEventListener('pointerdown',e=>{if(e.target.closest('button,#fsbar,#fsPill'))return;const g=toGrid(e);
+stage.addEventListener('pointerdown',e=>{if(e.target.closest('button,#fsbar,#fsPill,#stats,#errBox'))return;const g=toGrid(e);
  if(P.bhClick&&collapseAt(g.x,g.y))return;
  stage.setPointerCapture(e.pointerId);ptr=g;
  if(tool=='hole'){holes.push(newHole(ptr.x,ptr.y,K.bhM0));totalMass+=K.bhM0}});
@@ -1055,6 +1055,19 @@ function drawPulsars(sx,sy){const L=K.pulL;ctx.globalCompositeOperation='lighter
 function measure(){let g=0,h=0;for(let i=0;i<N;i++){g+=gas[i];h+=heat[i]}
  let sm=0,gi=0;const cnt=[0,0,0,0,0,0,0];for(const s of stars){sm+=s.m;if(s.giant){gi++;continue}cnt[clsOf(s.T)]++}
  return{holes:holes.length,rogues:holes.filter(b=>b.rogue).length,whites:whites.length,pulsars:pulsars.length,mags:mags.length,wds:wds.length,kilonovas,wdSNs,mergers,clashes,holeMass:holeMass(),stars:stars.length,starMass:sm*MPS,gasMass:g,temp:h/N*K.tempScale,cnt,giants:gi,tick}}
+// tap the stats panel for a diagnostic readout (for tracking down a blank full screen on phones)
+let diagOn=false,drawn=0;
+function diagHTML(){const row=(k,v)=>`<div class="r"><span>${k}</span><span>${v}</span></div>`;const o=[];
+ try{const r=cv.getBoundingClientRect(),cs=getComputedStyle(cv);o.push(row('Canvas',`${cv.width}×${cv.height} px`),row('On screen',`${Math.round(r.width)}×${Math.round(r.height)} at ${Math.round(r.x)},${Math.round(r.y)}`),
+  row('Canvas style',`${cs.display} ${cs.visibility} op ${cs.opacity}`),row('Window',`${innerWidth}×${innerHeight} @${(devicePixelRatio||1).toFixed(2)}`));
+  const t=document.elementFromPoint(innerWidth/2,innerHeight/3);o.push(row('Topmost there',t?(t.id||t.tagName.toLowerCase()):'none'));
+  const v=ctx.getImageData(cv.width/2|0,cv.height/3|0,1,1).data;o.push(row('Canvas pixel',`${v[0]},${v[1]},${v[2]},${v[3]}`));
+  const w=octx.getImageData(W/2|0,H/3|0,1,1).data;o.push(row('Field pixel',`${w[0]},${w[1]},${w[2]}`));
+  let bad=0;for(let i=0;i<N;i+=7)if(!Number.isFinite(gas[i])||!Number.isFinite(heat[i]))bad++;o.push(row('Bad field cells',bad));
+  o.push(row('Grid',`${W}×${H}`),row('Frames drawn',drawn),row('Lost',`${!!ctx.isContextLost?.()} / ${!!octx.isContextLost?.()}`),
+   row('Full screen',`${fsOn} / ${!!document.fullscreenElement}`),row('Drawing',P.softDraw?'processor':'graphics'))}catch(e){o.push(row('Diag error',e.message))}
+ return '<div style="border-top:1px solid #556;margin-top:4px;padding-top:4px;color:#9fd">'+o.join('')+'</div>'}
+$('stats').addEventListener('pointerup',e=>{e.stopPropagation();diagOn=!diagOn;stats()});
 function stats(){
  const el=$('stats');el.style.display=P.showStats?'':'none';if(!P.showStats)return;
  const m=measure(),mx=Math.max(1,...m.cnt);
@@ -1063,7 +1076,8 @@ function stats(){
  <div class="r"><span>Gas mass</span><span>${m.gasMass.toFixed(1)}</span></div>
  <div class="r"><span>Mean temperature</span><span>${m.temp.toFixed(2)}</span></div>`+(m.holes?`<div class="r"><span>Black holes</span><span>${m.holes}${m.rogues?` (${m.rogues} rogue)`:''}</span></div>`:'')+(m.whites?`<div class="r"><span>White holes</span><span>${m.whites}</span></div>`:'')+(m.mergers?`<div class="r"><span>Mergers</span><span>${m.mergers}</span></div>`:'')+(m.clashes?`<div class="r"><span>Black–white collisions</span><span>${m.clashes}</span></div>`:'')+(m.holes||m.whites?`<div class="r"><span>Hole mass</span><span>${m.holeMass.toFixed(0)}</span></div>`:'')+(m.pulsars?`<div class="r"><span>Pulsars</span><span>${m.pulsars}</span></div>`:'')+(m.mags?`<div class="r"><span>Magnetars</span><span>${m.mags}</span></div>`:'')+(m.wds?`<div class="r"><span>White dwarfs</span><span>${m.wds}</span></div>`:'')+(m.kilonovas?`<div class="r"><span>Kilonovas</span><span>${m.kilonovas}</span></div>`:'')+(m.wdSNs?`<div class="r"><span>White dwarf supernovae</span><span>${m.wdSNs}</span></div>`:'')+
  CLS.map((c,k)=>`<div class="cls"><span>${c[0]}</span><i style="width:${m.cnt[k]/mx*100}%;background:${c[2]}"></i><span>${m.cnt[k]}</span></div>`).join('')+
- (P.cull?'':`<div class="cls"><span>RG</span><i style="width:${m.giants/mx*100}%;background:#ff5a3a"></i><span>${m.giants}</span></div>`)}
+ (P.cull?'':`<div class="cls"><span>RG</span><i style="width:${m.giants/mx*100}%;background:#ff5a3a"></i><span>${m.giants}</span></div>`);
+ if(diagOn)el.innerHTML+=diagHTML()}
 
 /* ---------- presets & state ---------- */
 $('copyP').onclick=async e=>{const t=JSON.stringify(P);$('preset').value=t;try{await navigator.clipboard.writeText(t);e.target.textContent='Copied'}catch{$('preset').select();e.target.textContent='Select + copy'}setTimeout(()=>e.target.textContent='Copy settings',1500)};
@@ -1154,9 +1168,10 @@ function recoverSurfaces(){strikes++;if(strikes>1)freshCanvas();else{const w=cv.
 function watchCanvas(){cv.addEventListener('contextrestored',()=>buildSprites())}watchCanvas();
 function loop(now){requestAnimationFrame(loop);try{if(surfacesLost())recoverSurfaces();else if(probeN%120==0)strikes=0}catch(e){showErr('canvas recovery',e)}const dt=lastT?Math.min(.1,(now-lastT)/1000):1/60;lastT=now;const f=dt*60;
  try{applyTool(f);if(!paused){acc=Math.min(acc+f*P.speed,P.speed+.999);let n=0;while(acc>=1&&n<P.speed){step();acc-=1;n++}}}catch(e){showErr('simulation',e)}
- try{draw()}catch(e){showErr('drawing',e)}
+ try{draw();drawn++}catch(e){showErr('drawing',e)}
  try{if(++fr%10==0)stats()}catch(e){showErr('stats',e)}}
 start({});
+ if(diagOn)el.innerHTML+=diagHTML()
 }
 </script>
 </body>
