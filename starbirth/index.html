@@ -968,7 +968,7 @@ const clsOf=T=>CLS.findIndex(c=>T>=c[1]);
 function resize(){const r=cv.getBoundingClientRect();let d=Math.min(2,devicePixelRatio||1);const px=r.width*r.height*d*d;if(px>2.2e6)d*=Math.sqrt(2.2e6/px);/* the field is smooth anyway; extra pixels only cost time */cv.width=Math.max(1,r.width*d|0);cv.height=Math.max(1,r.height*d|0)}
 new ResizeObserver(resize).observe(cv);resize();
 
-function draw(){
+function draw(){try{
  const d=img.data,op=P.opacity,con=P.showContour,hs=K.heatShow;
  for(let i=0,j=0;i<N;i++,j+=4){
   const g=gas[i],h=heat[i];
@@ -978,8 +978,8 @@ function draw(){
   d[j]=r;d[j+1]=gg;d[j+2]=b;d[j+3]=255}
  octx.putImageData(img,0,0);
  ctx.globalCompositeOperation='source-over';ctx.imageSmoothingEnabled=!con;
- ctx.drawImage(off,0,0,cv.width,cv.height);
- const sx=cv.width/W,sy=cv.height/H;
+ ctx.drawImage(off,0,0,cv.width,cv.height);}catch(e){showErr('gas field',e)}
+ const sx=cv.width/W,sy=cv.height/H;try{
  if(P.showVec){ // flow arrows: length grows with speed (capped), so slow drifts still show
   ctx.strokeStyle='rgba(160,255,200,.85)';ctx.fillStyle='rgba(160,255,200,.85)';ctx.lineWidth=Math.max(1,sx*.35);ctx.beginPath();const st=6,mx=st*.9;
   for(let y=3;y<H;y+=st)for(let x=3;x<W;x+=st){const i=y*W+x,u=vx[i]+wx[i],v=vy[i]+wy[i],sp=Math.hypot(u,v);if(sp<1e-4)continue;
@@ -1005,8 +1005,10 @@ function draw(){
   for(const s of stars){ctx.fillStyle=s.giant?'#ff6a45':CLS[clsOf(s.T)][2];const z=s.giant?ds*2.4:ds*(s.m>=2?1.4:1);ctx.fillRect(s.x*sx-z/2,s.y*sy-z/2,z,z)}
  }
  if(P.showQuad){ctx.strokeStyle='rgba(255,138,61,.45)';ctx.lineWidth=1;ctx.beginPath();quad(stars,0,0,W,H,0);ctx.stroke()}
- if(pulsars.length)drawPulsars(sx,sy);
- if(pnebs.length||wds.length||jets.length||mags.length||holes.some(b=>b.q>0))drawMore(sx,sy);
+ }catch(e){showErr('stars',e)}ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+ try{if(pulsars.length)drawPulsars(sx,sy)}catch(e){showErr('pulsars',e)}ctx.globalCompositeOperation='source-over';
+ try{if(pnebs.length||wds.length||jets.length||mags.length||holes.some(b=>b.q>0))drawMore(sx,sy)}catch(e){showErr('new objects',e)}ctx.globalCompositeOperation='source-over';
+ try{
  if(waves.length){ctx.lineWidth=Math.max(1,sx*.6);for(const w of waves){const fd=1-w.r/w.max;ctx.strokeStyle=`rgba(190,215,255,${(.35*fd).toFixed(3)})`;wrapAt(w.x,w.y,w.r,(x,y)=>{ctx.beginPath();ctx.arc(x*sx,y*sy,w.r*sx,0,6.283);ctx.stroke()})}}
  if(holes.length)drawHoles(sx,sy);
  if(whites.length)drawWhites(sx,sy);
@@ -1014,6 +1016,7 @@ function draw(){
  function quad(list,x,y,w,h,dep){ctx.rect(x*sx,y*sy,w*sx,h*sy);if(list.length<=4||dep>7)return;
   const hw=w/2,hh=h/2,q=[[],[],[],[]];for(const s of list)q[(s.x>=x+hw?1:0)+(s.y>=y+hh?2:0)].push(s);
   quad(q[0],x,y,hw,hh,dep+1);quad(q[1],x+hw,y,hw,hh,dep+1);quad(q[2],x,y+hh,hw,hh,dep+1);quad(q[3],x+hw,y+hh,hw,hh,dep+1)}
+ }catch(e){showErr('holes and overlays',e)}ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'
 }
 function drawHoles(sx,sy){for(const b of holes)wrapAt(b.x,b.y,holeR(b)*3.3+(b.rogue?10:0),(bx,by)=>{const re=holeR(b)*sx,x=bx*sx,y=by*sy,d=b.dy,fl=d?(.55+.45*Math.sin(b.age*.9)):1,glow=Math.min(1,(.35+b.feed*.08)*(1-d)+d*fl);
   const c0=d?`rgba(${Math.round(255-75*d)},${Math.round(214+16*d)},${Math.round(150+105*d)},${glow})`:`rgba(255,214,150,${glow})`,c1=d?`rgba(${Math.round(255-130*d)},${Math.round(140+60*d)},${Math.round(60+195*d)},${glow*.55})`:`rgba(255,140,60,${glow*.55})`;
@@ -1128,9 +1131,13 @@ function start(d){buildCenter();
 // so lifespans and timings mean the same thing everywhere; a slow device catches up a little, then gives up rather than freezing
 let fr=0,acc=0,lastT=0;
 // a failure in one part of a frame must not stop the animation: keep looping and show the first error on screen
-let errShown=0;
-function showErr(where,e){if(errShown++)return;try{const d=document.createElement('div');d.id='errBox';d.style.cssText='position:absolute;left:8px;bottom:8px;right:8px;z-index:99;background:rgba(120,0,20,.9);color:#fff;font:12px/1.4 system-ui,sans-serif;padding:8px 10px;border-radius:8px;white-space:pre-wrap;pointer-events:auto';
- d.textContent='Starbirth hit an error ('+where+'): '+(e&&e.message||e)+'\n'+((e&&e.stack||'').split('\n').slice(0,3).join('\n'))+'\nTap to dismiss.';d.onclick=()=>d.remove();stage.appendChild(d)}catch{}}
+const errSeen=new Map();
+function showErr(where,e){const msg=String(e&&e.message||e||'');if(/ResizeObserver loop/.test(msg))return; // harmless browser warning
+ const key=where+': '+msg;if(errSeen.has(key)){errSeen.set(key,errSeen.get(key)+1);return}if(errSeen.size>=5)return;
+ const st=(e&&e.stack||'').split('\n').filter(l=>/:\d+:\d+/.test(l)).slice(0,2).map(l=>'   '+l.trim()).join('\n');errSeen.set(key,1);
+ try{let d=$('errBox');if(!d){d=document.createElement('div');d.id='errBox';d.style.cssText='position:absolute;left:8px;top:8px;right:8px;z-index:99;background:rgba(120,0,20,.92);color:#fff;font:12px/1.4 system-ui,sans-serif;padding:8px 10px;border-radius:8px;white-space:pre-wrap;max-height:45%;overflow:auto';
+  d.onclick=()=>{d.remove()};stage.appendChild(d)}
+  d.textContent='Starbirth hit '+errSeen.size+' error'+(errSeen.size>1?'s':'')+' (tap to hide):\n'+[...errSeen.keys()].map(k=>'• '+k).join('\n')+(st?'\n'+st:'')}catch{}}
 window.addEventListener('error',e=>showErr('page',e.error||e.message));
 window.addEventListener('unhandledrejection',e=>showErr('promise',e.reason));
 function loop(now){requestAnimationFrame(loop);const dt=lastT?Math.min(.1,(now-lastT)/1000):1/60;lastT=now;const f=dt*60;
