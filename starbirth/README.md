@@ -104,9 +104,9 @@ Settings save automatically in your browser's local storage and come back next t
 
 Each has its own toggle in the Stars tab:
 
-- **Planetary nebulae and white dwarfs:** medium stars end as a soft glowing ring and leave a tiny white dwarf.
+- **Planetary nebulae and white dwarfs:** medium stars blow off an expanding shell that sweeps gas into a dense rim, where new stars can form, and leave a tiny white dwarf.
 - **White dwarf supernovae:** a white dwarf drifting through dense gas slowly gathers it until it blows up.
-- **Jets from newborn stars:** some new stars fire short twin jets that cut narrow channels.
+- **Jets from newborn stars:** some new stars fire twin jets that plough outward, sweeping gas into clumps at their tips that can collapse into new stars, so a jet can leave a short chain of stars behind it.
 - **Quasar jets:** a black hole feeding hard fires twin beams across the field.
 - **Magnetars:** some pulsars are born as magnetars that throw sudden flares.
 - **Black holes devour pulsars:** a pulsar spirals into a black hole and is torn apart in a kilonova.
