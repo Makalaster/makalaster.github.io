@@ -588,7 +588,7 @@ $('gNeb').onclick=()=>generate('neb');$('gStar').onclick=()=>generate('star');$(
 $('reset').onclick=()=>generate('flat');
 
 /* ---------- simulation ---------- */
-const K={wdGap:1500,pulKick:.08,pulDrag:.998,bpReach:80,bpG:.005,bpSpin:1.5,knHeat:2500,knR:12,wpReach:40,wpPush:.006,wpSpin:.004,wpMaxW:.12,pnLife:360,pnR:9,pnPush:.04,pnHeat:.08,wdMax:120,wdAcc:.0015,wdAccD:.9,wdLimit:3,wdHeat:1500,wdR:22,jetChance:.12,jetLife:300,jetL:11,jetPush:.05,jetHeat:.005,qFeed:125,qL:55,qHeat:.12,qPush:.06,magChance:.3,magLife:4200,magR:8,magHeat:400,vpReach:1.2,vpArm:1.5,crT:60,bhStarve:.07,bhStarveT:960,bhStarveGrace:240,bhVcrit:.6,VGs:.45,novaM:4,pblur:3,sG:.015,sDamp:.995,sDrag:.02,sVmax:.4,vecS:30,cSink:3,bwReach:80,bwG:.012,bwPush:.06,oHs:1,oPG:20,oTool:.25,gdS:.0003,hdS:.01,cS:.00006,oCS:.000047,oHS:.3,oRC:0,leak:1,leakH:1,leakMax:2,oSink:8,bhGlut:.9,bmClose:30,bmCloseDrag:.06,bmReach:90,bmG:.01,bmSoft:10,bmSpin:.6,bmDrag:.99,bmVmax:.5,bmKick:.5,bmWave:.05,bmWaveR:110,bmWaveV:1.2,rogueV:.22,whLife:2400,whReach:16,whPush:.06,whS:.12,whHeat:25,pulMax:12,pulW0:.045,pulSpin:.00025,pulWmin:.006,pulLife:4800,pulL:34,pulHeat:.3,pulPush:.1,bhWarn:180,bhBurstRmax:45,bhBurstGrow:1.2,bhBurstHeat:60,bhBurstPush:1.2,bhMax:6,bhEvery:30,bhTries:200,bhDense:1.2,bhSpScale:.4,bhGap:20,bhR0:1.3,bhRg:.12,bhG:.2,bhSoft:4,bhSpin:.7,bhReach:26,bhEat:.25,bhHeat:30,bhS:.25,bhM0:20,bbR:2.5,bbV:0,bbT:40,bbNoise:.8,bbCool:.012,bbE:.0068,bbP1:900,bbG0:200,bbG1:1100,bbI0:150,bbI1:900,bbIA:.0022,bbF0:550,bbF1:2400,bbEnd:2400,bbHubT:600,bbSpread:15,bbCoolT:900,sa:.8,capD:.9,pitch:3,cps:.004,gth:.42,gw:.06,ctf:1.5,ct:.13,cg:.0052,crs:10,crc:8,cro:22,cm:.15,wR:14,wr0:2,vdamp:.92,heatTool:8,gasTool:4,hmixOn:4,boost:10,hwide:6,tform:3,rcSat:1,hmix:0,novaRmax:30,novaGrow:3,flashLife:90,sig:.8,hblur:1,lifeCap:4000,lifeM:3000,lifeP:.6,gblur:8,G:.19,PV:.075,VG:1,PH:.06,damp:.8,vmax:.9,thr:.55,rate:.0011,hmax:20,lum:.008,novaHeat:13000,novaPush:.25,heatShow:.9,radCool:.0015,glow:.06,tempScale:4};
+const K={csT:45,csShrink:.95,csW0:.06,csW1:.8,csHeat:6,mbFar:1.7,mbNear:1.15,cv0:.12,cvMax:.9,cAcc:.035,cEnd:.45,isMax:90,isKickT:30,wW:.2,wTau:32,wKick:.35,wdGap:1500,pulKick:.08,pulDrag:.998,bpReach:80,bpG:.005,bpSpin:1.5,knHeat:2500,knR:12,wpReach:40,wpPush:.006,wpSpin:.004,wpMaxW:.12,pnLife:360,pnR:9,pnPush:.04,pnHeat:.08,wdMax:120,wdAcc:.0015,wdAccD:.9,wdLimit:3,wdHeat:1500,wdR:22,jetChance:.12,jetLife:300,jetL:11,jetPush:.05,jetHeat:.005,qFeed:125,qL:55,qHeat:.12,qPush:.06,magChance:.3,magLife:4200,magR:8,magHeat:400,vpReach:1.2,vpArm:1.5,crT:60,bhStarve:.07,bhStarveT:960,bhStarveGrace:240,bhVcrit:.6,VGs:.45,novaM:4,pblur:3,sG:.015,sDamp:.995,sDrag:.02,sVmax:.4,vecS:30,cSink:3,bwReach:80,bwG:.012,bwPush:.06,oHs:1,oPG:20,oTool:.25,gdS:.0003,hdS:.01,cS:.00006,oCS:.000047,oHS:.3,oRC:0,leak:1,leakH:1,leakMax:2,oSink:8,bhGlut:.9,bmClose:30,bmCloseDrag:.06,bmReach:90,bmG:.01,bmSoft:10,bmSpin:.6,bmDrag:.99,bmVmax:.5,bmKick:.5,bmWave:.05,bmWaveR:110,bmWaveV:1.2,rogueV:.22,whLife:2400,whReach:16,whPush:.06,whS:.12,whHeat:25,pulMax:12,pulW0:.045,pulSpin:.00025,pulWmin:.006,pulLife:4800,pulL:34,pulHeat:.3,pulPush:.1,bhWarn:180,bhBurstRmax:45,bhBurstGrow:1.2,bhBurstHeat:60,bhBurstPush:1.2,bhMax:6,bhEvery:30,bhTries:200,bhDense:1.2,bhSpScale:.4,bhGap:20,bhR0:1.3,bhRg:.12,bhG:.2,bhSoft:4,bhSpin:.7,bhReach:26,bhEat:.25,bhHeat:30,bhS:.25,bhM0:20,bbR:2.5,bbV:0,bbT:40,bbNoise:.8,bbCool:.012,bbE:.0068,bbP1:900,bbG0:200,bbG1:1100,bbI0:150,bbI1:900,bbIA:.0022,bbF0:550,bbF1:2400,bbEnd:2400,bbHubT:600,bbSpread:15,bbCoolT:900,sa:.8,capD:.9,pitch:3,cps:.004,gth:.42,gw:.06,ctf:1.5,ct:.13,cg:.0052,crs:10,crc:8,cro:22,cm:.15,wR:14,wr0:2,vdamp:.92,heatTool:8,gasTool:4,hmixOn:4,boost:10,hwide:6,tform:3,rcSat:1,hmix:0,novaRmax:30,novaGrow:3,flashLife:90,sig:.8,hblur:1,lifeCap:4000,lifeM:3000,lifeP:.6,gblur:8,G:.19,PV:.075,VG:1,PH:.06,damp:.8,vmax:.9,thr:.55,rate:.0011,hmax:20,lum:.008,novaHeat:13000,novaPush:.25,heatShow:.9,radCool:.0015,glow:.06,tempScale:4};
 function blur(src,dst,passes){
  let a=src;for(let p=0;p<passes;p++){
   for(let i=0;i<N;i++)t1[i]=(a[nL[i]]+2*a[i]+a[nR[i]])*.25;
@@ -671,7 +671,9 @@ function holeBurst(b){const e=b.m,R=Math.min(K.bhBurstRmax,6+K.bhBurstGrow*Math.
   const d=Math.sqrt(d2),k=K.bhBurstPush*Math.exp(-d2/w2)*Math.min(1,d/3)/d;vx[i]+=ox*k;vy[i]+=oy*k}
  flashes.push({x:b.x,y:b.y,t:0,r:R*1.6,big:1})}
 function holeAge(){const keep=[];
- for(const b of holes){b.age++;drift(b);
+ for(const b of holes){b.age++;if(b.wt!=null&&++b.wt>K.wTau*5)b.wt=null; // the wobble after a merger
+  if(b.kt>0){b.kt--;b.vx+=b.kx;b.vy+=b.ky} // a merger's recoil builds up over a moment
+  drift(b);
   // a hole that has swallowed nearly everything can't last: it starts dying at once, even if set to live forever
   if(b.doomAt==null&&b.m>=K.bhGlut*totalMass&&holeLife(b)-b.age>K.bhWarn)b.doomAt=b.age+K.bhWarn;
   // starving: every half second a hole checks how much gas lies within its reach, discounted by its speed
@@ -692,40 +694,71 @@ function holeAge(){const keep=[];
 let waves=[],mergers=0;
 function holeInteract(){const n=holes.length;
  if(whites.length)blackWhite();
- for(let a=0;a<n;a++)for(let c=a+1;c<n;c++){const A=holes[a],B=holes[c];if(A.gone||B.gone)continue;
+ for(let a=0;a<n;a++)for(let c=a+1;c<n;c++){const A=holes[a],B=holes[c];if(A.gone||B.gone||A.into||B.into)continue;
   const dx=wd(B.x-A.x,W),dy=wd(B.y-A.y,H),d2=dx*dx+dy*dy,d=Math.sqrt(d2)||1e-6,ra=holeR(A),rb=holeR(B);
-  if(d<(ra+rb)*1.1+3){merge(A,B);continue}
+  if(d<(ra+rb)*1.1+3){startInspiral(A,B,dx,dy);continue}
   if(d<K.bmClose){const c=1-K.bmCloseDrag*(1-d/K.bmClose);A.ix*=c;A.iy*=c;B.ix*=c;B.iy*=c} // close in, they shed speed and spiral down instead of flying past
   if(d>K.bmReach)continue;const f=1-d/K.bmReach,k=K.bmG*f/(d+K.bmSoft),ux=dx/d,uy=dy/d,sa=Math.sqrt(A.m),sb=Math.sqrt(B.m);
   // pull plus a sideways part, so pairs orbit and slowly spiral together
   A.ix+=k*sb*(ux-K.bmSpin*uy);A.iy+=k*sb*(uy+K.bmSpin*ux);B.ix-=k*sa*(ux-K.bmSpin*uy);B.iy-=k*sa*(uy+K.bmSpin*ux)}
+ inspiralStep();
  if(holes.some(b=>b.gone))holes=holes.filter(b=>!b.gone);
- for(const b of holes){if(!b.ix&&!b.iy)continue;b.ix*=K.bmDrag;b.iy*=K.bmDrag;const v=Math.hypot(b.ix,b.iy);if(v>K.bmVmax){b.ix*=K.bmVmax/v;b.iy*=K.bmVmax/v}
+ for(const b of holes){if(b.into||b.cw)continue;
+  if(!b.ix&&!b.iy)continue;b.ix*=K.bmDrag;b.iy*=K.bmDrag;const v=Math.hypot(b.ix,b.iy);if(v>K.bmVmax){b.ix*=K.bmVmax/v;b.iy*=K.bmVmax/v}
   b.x+=b.ix;b.y+=b.iy;if(P.wrap){b.x=((b.x%W)+W)%W;b.y=((b.y%H)+H)%H}else{b.x=Math.min(W-1,Math.max(1,b.x));b.y=Math.min(H-1,Math.max(1,b.y))}}}
 // black and white holes: gravity draws a black hole in, but the white hole's outflow pushes back hard up close,
 // so a small black hole hovers at a distance, feeding on the outflow; one heavy enough to push through collides,
 // and the two cancel out in a huge burst that throws all their mass back out
 let clashes=0;
 function blackWhite(){
- for(const b of holes){if(b.gone)continue;for(const w of whites){if(w.gone)continue;
+ clashStep();
+ for(const b of holes){if(b.gone||b.cw||b.into)continue;for(const w of whites){if(w.gone||w.cb)continue;
   const dx=wd(w.x-b.x,W),dy=wd(w.y-b.y,H),d=Math.hypot(dx,dy)||1e-6,rb=holeR(b),rw=whiteR(w);
-  if(d<rb+rw+2){clash(b,w);break}
+  if(d<rb+rw+2){b.cw=w;w.cb=b;b.ct=0;b.cr=d;b.ca=Math.atan2(-dy,-dx);b.cmx=b.x+dx*.5;b.cmy=b.y+dy*.5;b.cdir=((b.ix+b.vx)*dy-(b.iy+b.vy)*dx)<0?1:-1;break}
   if(d>K.bwReach)continue;const f=1-d/K.bwReach,ux=dx/d,uy=dy/d,sw=Math.sqrt(Math.max(1,w.m0)),share=w.m/(w.m+b.m);
   const a=K.bwG*sw*f/(d+K.bmSoft)-K.bwPush*sw*share*f*f/(d+2); // pull from afar, shove back up close
   b.ix+=a*(ux-K.bmSpin*.5*uy);b.iy+=a*(uy+K.bmSpin*.5*ux);
   if(d<K.bmClose){const c=1-K.bmCloseDrag*.5*(1-d/K.bmClose);b.ix*=c;b.iy*=c}}}
  if(whites.some(w=>w.gone))whites=whites.filter(w=>!w.gone)}
-function clash(b,w){const M=b.m+Math.max(0,w.m),x=b.x+wd(w.x-b.x,W)*.5,y=b.y+wd(w.y-b.y,H)*.5;b.gone=w.gone=1;clashes++;
+// the lead-in: the pair circles its midpoint, faster and tighter, while light and heat build where they meet; then the burst
+function clashStep(){for(const b of holes){const w=b.cw;if(!w)continue;
+  if(b.gone||w.gone){b.cw=null;if(w)w.cb=null;continue}
+  b.ct++;const k=b.ct/K.csT;b.cr*=K.csShrink;b.ca+=b.cdir*(K.csW0+K.csW1/(b.cr+1));
+  const c=Math.cos(b.ca)*b.cr*.5,sn=Math.sin(b.ca)*b.cr*.5;
+  b.x=b.cmx+c;b.y=b.cmy+sn;w.x=b.cmx-c;w.y=b.cmy-sn;b.ix=b.iy=0;w.vx=w.vy=0;
+  if(P.wrap){b.x=((b.x%W)+W)%W;b.y=((b.y%H)+H)%H;w.x=((w.x%W)+W)%W;w.y=((w.y%H)+H)%H}
+  splat(heat,b.cmx,b.cmy,2+3*k,K.csHeat*k*k);
+  if(b.ct>=K.csT||b.cr<1){b.x=b.cmx;b.y=b.cmy;clash(b,w)}}}
+function clash(b,w){b.cw=null;w.cb=null;const M=b.m+Math.max(0,w.m),x=b.x+wd(w.x-b.x,W)*.5,y=b.y+wd(w.y-b.y,H)*.5;b.gone=w.gone=1;clashes++;
  holeBurst({x,y,m:M});waves.push({x,y,r:2,amp:K.bmWave*2,max:K.bmWaveR*1.3});flashes.push({x,y,t:0,r:Math.min(30,10+Math.sqrt(M)*.5),big:1})}
+// merging, like two drops of mercury: once they touch, surface tension pulls them straight together, faster and faster,
+// both closing on their shared center of mass; they become one while still stretched, and the new hole wobbles round
+function startInspiral(A,B,dx,dy){const big=A.m>=B.m?A:B,sm=big===A?B:A,ox=big===A?dx:-dx,oy=big===A?dy:-dy,d=Math.hypot(ox,oy)||1;
+ const close=-(((sm.ix+sm.vx)-(big.ix+big.vx))*ox+((sm.iy+sm.vy)-(big.iy+big.vy))*oy)/d; // current closing speed
+ sm.into=big;sm.cv=Math.max(K.cv0,Math.min(K.cvMax,close));sm.m0i=sm.m;sm.it=0}
+function inspiralStep(){for(const sm of holes){const big=sm.into;if(!big||sm.gone)continue;
+  if(big.gone||big.dy>0){sm.into=null;continue} // its partner died or vanished: carry on alone
+  sm.it++;const ox=wd(sm.x-big.x,W),oy=wd(sm.y-big.y,H),d=Math.hypot(ox,oy)||1e-6,ux=ox/d,uy=oy/d,M=big.m+sm.m;
+  sm.cv=Math.min(K.cvMax,sm.cv+K.cAcc);const nd=Math.max(0,d-sm.cv),cx=big.x+ox*sm.m/M,cy=big.y+oy*sm.m/M;
+  big.x=cx-ux*nd*sm.m/M;big.y=cy-uy*nd*sm.m/M;sm.x=cx+ux*nd*big.m/M;sm.y=cy+uy*nd*big.m/M;
+  for(const h of [big,sm])if(P.wrap){h.x=((h.x%W)+W)%W;h.y=((h.y%H)+H)%H}
+  sm.ix=big.ix;sm.iy=big.iy;sm.vx=big.vx;sm.vy=big.vy;
+  const Rn=Math.hypot(big.rd??holeR(big),sm.rd??holeR(sm));
+  if(nd<K.cEnd*Rn||sm.it>K.isMax){
+   // the new hole starts with exactly the joined blob's stretch, and the collision's momentum carries it on into a wobble
+   const ra=big.rd??holeR(big),rb=sm.rd??holeR(sm),pa=sm.m/M*nd,pb=big.m/M*nd,F=(x,y)=>ra*ra/((x+pa)**2+y*y+1e-9)+rb*rb/((x-pb)**2+y*y+1e-9),
+    edge=(dx,dy)=>{let lo=0,hi=ra+rb+nd+2;for(let i=0;i<24;i++){const m=(lo+hi)/2;if(F(dx*m,dy*m)>=1)lo=m;else hi=m}return lo};
+   const L=edge(1,0)+edge(-1,0),Wd=2*edge(0,1),e0=Math.sqrt(L/Wd)-1;
+   big.wa=Math.atan2(uy,ux);big.wt=0;big.wA=e0;const q=Math.min(sm.m,big.m)/Math.max(sm.m,big.m);big.wB=-K.wKick*Math.min(1,sm.cv/K.cvMax)*4*q/((1+q)*(1+q)); /* evenly matched pairs wobble most; a small hole falling into a big one barely ruffles it */merge(big,sm)}}}
 function merge(A,B){const big=A.m>=B.m?A:B,sm=big===A?B:A,M=A.m+B.m,q=sm.m/big.m;
- big.x=(big.x*big.m+(big.x+wd(sm.x-big.x,W))*sm.m)/M;big.y=(big.y*big.m+(big.y+wd(sm.y-big.y,H))*sm.m)/M;
+ big.x+=wd(sm.x-big.x,W)*sm.m/M;big.y+=wd(sm.y-big.y,H)*sm.m/M;
  if(P.wrap){big.x=((big.x%W)+W)%W;big.y=((big.y%H)+H)%H}
  big.ix=(big.ix*big.m+sm.ix*sm.m)/M;big.iy=(big.iy*big.m+sm.iy*sm.m)/M;big.vx=(big.vx*big.m+sm.vx*sm.m)/M;big.vy=(big.vy*big.m+sm.vy*sm.m)/M;
- big.m=M;big.feed+=sm.feed+5;big.age=Math.min(big.age,sm.age);big.rogue=big.rogue||sm.rogue;sm.gone=1;mergers++;
+ big.m=M;big.feed+=sm.feed+5;sm.into=null;if(big.rd!=null&&sm.rd!=null)big.rd=Math.hypot(big.rd,sm.rd);/* same size as the joined blob, then it settles */big.age=Math.min(big.age,sm.age);big.rogue=big.rogue||sm.rogue;sm.gone=1;mergers++;
  // recoil: strongest for near-equal pairs; a hard enough kick turns the merged hole rogue
- const kick=K.bmKick*4*q/((1+q)*(1+q))*(.4+.6*Math.random()),a=Math.random()*6.283;
- if(kick>K.rogueV*.4){big.vx+=Math.cos(a)*kick;big.vy+=Math.sin(a)*kick;big.rogue=1}
- waves.push({x:big.x,y:big.y,r:2,amp:K.bmWave*Math.min(2,Math.sqrt(M)/6)*(.5+q),max:K.bmWaveR});
+ const q0=(B.m0i??sm.m)/Math.max(1e-6,M-(B.m0i??sm.m)),kick=K.bmKick*4*q0/((1+q0)*(1+q0))*(.4+.6*Math.random()),a=Math.random()*6.283;
+ if(kick>K.rogueV*.4){big.kx=Math.cos(a)*kick/K.isKickT;big.ky=Math.sin(a)*kick/K.isKickT;big.kt=K.isKickT;big.rogue=1}
+ waves.push({x:big.x,y:big.y,r:2,amp:K.bmWave*Math.min(2,Math.sqrt(M)/6)*(.5+Math.min(1,q0)),max:K.bmWaveR});
  flashes.push({x:big.x,y:big.y,t:0,r:Math.min(18,6+Math.sqrt(M)*.3),big:1})}
 // a gravitational-wave ripple: a thin expanding ring that nudges gas outward as it passes
 function waveStep(){const keep=[];
@@ -1036,20 +1069,57 @@ function draw(){try{
  if(waves.length){ctx.lineWidth=Math.max(1,sx*.6);for(const w of waves){const fd=1-w.r/w.max;ctx.strokeStyle=`rgba(190,215,255,${(.35*fd).toFixed(3)})`;wrapAt(w.x,w.y,w.r,(x,y)=>{ctx.beginPath();ctx.arc(x*sx,y*sy,w.r*sx,0,6.283);ctx.stroke()})}}
  if(holes.length)drawHoles(sx,sy);
  if(whites.length)drawWhites(sx,sy);
+ if(holes.some(b=>b.cw))drawClash(sx,sy);
  if(ptr&&tool!='hole'){ctx.strokeStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.arc(ptr.x*sx,ptr.y*sy,P.brush*sx,0,6.283);ctx.stroke()}
  function quad(list,x,y,w,h,dep){ctx.rect(x*sx,y*sy,w*sx,h*sy);if(list.length<=4||dep>7)return;
   const hw=w/2,hh=h/2,q=[[],[],[],[]];for(const s of list)q[(s.x>=x+hw?1:0)+(s.y>=y+hh?2:0)].push(s);
   quad(q[0],x,y,hw,hh,dep+1);quad(q[1],x+hw,y,hw,hh,dep+1);quad(q[2],x,y+hh,hw,hh,dep+1);quad(q[3],x+hw,y+hh,hw,hh,dep+1)}
  }catch(e){showErr('holes and overlays',e)}ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'
 }
-function drawHoles(sx,sy){for(const b of holes)wrapAt(b.x,b.y,holeR(b)*3.3+(b.rogue?10:0),(bx,by)=>{const re=holeR(b)*sx,x=bx*sx,y=by*sy,d=b.dy,fl=d?(.55+.45*Math.sin(b.age*.9)):1,glow=Math.min(1,(.35+b.feed*.08)*(1-d)+d*fl);
+function drawClash(sx,sy){ctx.globalCompositeOperation='lighter';
+ for(const b of holes){if(!b.cw)continue;const k=Math.min(1,b.ct/K.csT),fl=.7+.3*Math.sin(b.ct*(.5+.9*k)); // pulses faster as they close
+  wrapAt(b.cmx,b.cmy,30,(mx,my)=>{const x=mx*sx,y=my*sy,R=(7+16*k)*sx,H=R*2.4;
+   const h=ctx.createRadialGradient(x,y,0,x,y,H); // wide violet halo
+   h.addColorStop(0,`rgba(170,90,255,${(.25+.45*k)*fl})`);h.addColorStop(.5,`rgba(130,60,255,${(.12+.25*k)*fl})`);h.addColorStop(1,'rgba(100,40,255,0)');
+   ctx.fillStyle=h;ctx.beginPath();ctx.arc(x,y,H,0,6.2832);ctx.fill();
+   const g=ctx.createRadialGradient(x,y,0,x,y,R); // bright core fading through violet
+   g.addColorStop(0,`rgba(255,245,255,${(.35+.65*k)*fl})`);g.addColorStop(.25,`rgba(215,150,255,${(.45+.5*k)*fl})`);g.addColorStop(.6,`rgba(160,80,255,${(.3+.45*k)*fl})`);g.addColorStop(1,'rgba(120,50,255,0)');
+   ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,R,0,6.2832);ctx.fill()})}
+ ctx.globalCompositeOperation='source-over'}
+function drawHoles(sx,sy){for(const b of holes){const hr=holeR(b);b.rd=b.rd==null?hr:b.rd+(hr-b.rd)*.1}
+ // holes close enough to start reaching for each other are drawn together as one blended blob
+ const grp=new Map();let gid=0;const near=[];
+ for(let i=0;i<holes.length;i++)for(let j=i+1;j<holes.length;j++){const A=holes[i],B=holes[j],S=A.rd+B.rd,d=Math.hypot(wd(B.x-A.x,W),wd(B.y-A.y,H));
+  if(d<K.mbFar*S){const l=Math.max(0,Math.min(1,(K.mbFar*S-d)/((K.mbFar-K.mbNear)*S)));near.push([A,B,l*l*(3-2*l)]);
+   const ga=grp.get(A),gb=grp.get(B);if(ga==null&&gb==null){grp.set(A,gid);grp.set(B,gid++)}else if(ga==null)grp.set(A,gb);else if(gb==null)grp.set(B,ga);else if(ga!==gb)for(const[h,g]of grp)if(g===gb)grp.set(h,ga)}}
+ for(const b of holes)wrapAt(b.x,b.y,b.rd*3.3+(b.rogue?10:0),(bx,by)=>{const re=b.rd*sx,x=bx*sx,y=by*sy,d=b.dy,fl=d?(.55+.45*Math.sin(b.age*.9)):1,glow=Math.min(1,(.35+b.feed*.08)*(1-d)+d*fl);
   const c0=d?`rgba(${Math.round(255-75*d)},${Math.round(214+16*d)},${Math.round(150+105*d)},${glow})`:`rgba(255,214,150,${glow})`,c1=d?`rgba(${Math.round(255-130*d)},${Math.round(140+60*d)},${Math.round(60+195*d)},${glow*.55})`:`rgba(255,140,60,${glow*.55})`;
   const g=ctx.createRadialGradient(x,y,re*.9,x,y,re*3.2);g.addColorStop(0,c0);g.addColorStop(.25,c1);g.addColorStop(1,'rgba(255,90,40,0)');
   if(b.rogue){const tl=ctx.createLinearGradient(x,y,x-b.vx*sx*45,y-b.vy*sy*45);tl.addColorStop(0,`rgba(255,170,90,${glow*.5})`);tl.addColorStop(1,'rgba(255,120,60,0)');
    ctx.strokeStyle=tl;ctx.lineWidth=re*1.6;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-b.vx*sx*45,y-b.vy*sy*45);ctx.stroke();ctx.lineCap='butt'} // rogue holes trail a faint tail
+    const e=b.wt!=null?(b.wA*Math.cos(b.wt*K.wW)+(b.wB||0)*Math.sin(b.wt*K.wW))*Math.exp(-b.wt/K.wTau):0,solo=!grp.has(b);ctx.save();
+  if(e&&solo){ctx.translate(x,y);ctx.rotate(b.wa);ctx.scale(1+e,1/(1+e));ctx.rotate(-b.wa);ctx.translate(-x,-y)} // a fresh merger wobbles round
   ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,re*3.2,0,6.283);ctx.fill();
-  ctx.strokeStyle='rgba(255,240,220,.55)';ctx.lineWidth=Math.max(1,sx*.4);ctx.beginPath();ctx.arc(x,y,re*1.18,0,6.283);ctx.stroke();
-  ctx.fillStyle='#000';ctx.beginPath();ctx.arc(x,y,re,0,6.283);ctx.fill()})}
+  if(solo){ctx.strokeStyle='rgba(255,240,220,.55)';ctx.lineWidth=Math.max(1,sx*.4);ctx.beginPath();ctx.arc(x,y,re*1.18,0,6.283);ctx.stroke();
+   ctx.fillStyle='#000';ctx.beginPath();ctx.arc(x,y,re,0,6.283);ctx.fill()}
+  ctx.restore()});
+ if(gid)for(let g=0;g<gid;g++){const mem=holes.filter(h=>grp.get(h)===g);if(mem.length<2)continue;let lam=0;for(const[A,B,l]of near)if(grp.get(A)===g)lam=Math.max(lam,l);drawBlob(mem,lam,sx,sy)}}
+// one blob for holes that are merging: field max + lam*(rest), so it is plain circles far apart and a smooth joined shape up close
+const blobCv=document.createElement('canvas'),blobCtx=blobCv.getContext('2d',{willReadFrequently:true});
+function drawBlob(mem,lam,sx,sy){const o=mem[0],pts=mem.map(h=>({x:(o.x+wd(h.x-o.x,W))*sx,y:(o.y+wd(h.y-o.y,H))*sy,r:h.rd*sx}));
+ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of pts){const m=p.r*1.6+3;x0=Math.min(x0,p.x-m);y0=Math.min(y0,p.y-m);x1=Math.max(x1,p.x+m);y1=Math.max(y1,p.y+m)}
+ x0=Math.floor(x0);y0=Math.floor(y0);const w=Math.min(600,Math.ceil(x1-x0)),h=Math.min(600,Math.ceil(y1-y0));if(w<2||h<2)return;
+ if(blobCv.width<w||blobCv.height<h){blobCv.width=Math.max(w,blobCv.width);blobCv.height=Math.max(h,blobCv.height)}
+ const img=blobCtx.createImageData(w,h),D=img.data,rm=pts.reduce((a,p)=>a+p.r,0)/pts.length,
+  cw=2/rm,rw=.5*Math.max(1,sx*.4)*1.22/rm; // edge softness and ring half-width, in field units
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){const px=x0+i+.5,py=y0+j+.5;let mx=0,sum=0;
+  for(const p of pts){const dx=px-p.x,dy=py-p.y,f=p.r*p.r/(dx*dx+dy*dy+1e-6);sum+=f;if(f>mx)mx=f}
+  const F=mx+lam*(sum-mx),k=(j*w+i)*4,core=Math.max(0,Math.min(1,(F-1)/cw+.5)),ring=Math.max(0,1-Math.abs(F-.718)/rw)*.55;
+  if(ring>0&&core<1){D[k]=255;D[k+1]=240;D[k+2]=220;D[k+3]=ring*255}
+  if(core>0){const a=core*255;if(a>=D[k+3]){D[k]=D[k+1]=D[k+2]=0;D[k+3]=a}}}
+ blobCtx.clearRect(0,0,blobCv.width,blobCv.height);blobCtx.putImageData(img,0,0);
+ const draw=(dx,dy)=>ctx.drawImage(blobCv,0,0,w,h,x0+dx,y0+dy,w,h);draw(0,0);
+ if(P.wrap){const ww=W*sx,hh=H*sy;if(x0<0)draw(ww,0);if(x0+w>ww)draw(-ww,0);if(y0<0)draw(0,hh);if(y0+h>hh)draw(0,-hh)}}
 function drawWhites(sx,sy){for(const w of whites)wrapAt(w.x,w.y,whiteR(w)*4.2,(wx_,wy_)=>{const re=whiteR(w)*sx,x=wx_*sx,y=wy_*sy,fade=Math.min(1,w.age/30)*Math.min(1,.35+w.m/(w.m0||1));
   const g=ctx.createRadialGradient(x,y,0,x,y,re*4.2);g.addColorStop(0,`rgba(255,255,255,${fade})`);g.addColorStop(.22,`rgba(215,232,255,${.85*fade})`);g.addColorStop(.5,`rgba(150,195,255,${.32*fade})`);g.addColorStop(1,'rgba(120,170,255,0)');
   ctx.globalCompositeOperation='lighter';ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,re*4.2,0,6.283);ctx.fill();
@@ -1183,7 +1253,6 @@ function loop(now){requestAnimationFrame(loop);const dt=lastT?Math.min(.1,(now-l
  try{draw();drawn++}catch(e){showErr('drawing',e)}
  try{if(++fr%10==0)stats()}catch(e){showErr('stats',e)}}
 start({});
- if(diagOn)el.innerHTML+=diagHTML()
 }
 </script>
 </body>
