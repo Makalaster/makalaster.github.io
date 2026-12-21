@@ -588,7 +588,7 @@ $('gNeb').onclick=()=>generate('neb');$('gStar').onclick=()=>generate('star');$(
 $('reset').onclick=()=>generate('flat');
 
 /* ---------- simulation ---------- */
-const K={csT:45,csShrink:.95,csW0:.06,csW1:.8,csHeat:6,mbFar:1.7,mbNear:1.15,cv0:.12,cvMax:.9,cAcc:.035,cEnd:.45,isMax:90,isKickT:30,wW:.2,wTau:32,wKick:.35,wdGap:1500,pulKick:.08,pulDrag:.998,bpReach:80,bpG:.005,bpSpin:1.5,knHeat:2500,knR:12,wpReach:40,wpPush:.006,wpSpin:.004,wpMaxW:.12,pnLife:360,pnR:9,pnPush:.04,pnHeat:.08,wdMax:120,wdAcc:.0015,wdAccD:.9,wdLimit:3,wdHeat:1500,wdR:22,jetChance:.12,jetLife:300,jetL:11,jetPush:.05,jetHeat:.005,qFeed:125,qL:55,qHeat:.12,qPush:.06,magChance:.3,magLife:4200,magR:8,magHeat:400,vpReach:1.2,vpArm:1.5,crT:60,bhStarve:.07,bhStarveT:960,bhStarveGrace:240,bhVcrit:.6,VGs:.45,novaM:4,pblur:3,sG:.015,sDamp:.995,sDrag:.02,sVmax:.4,vecS:30,cSink:3,bwReach:80,bwG:.012,bwPush:.06,oHs:1,oPG:20,oTool:.25,gdS:.0003,hdS:.01,cS:.00006,oCS:.000047,oHS:.3,oRC:0,leak:1,leakH:1,leakMax:2,oSink:8,bhGlut:.9,bmClose:30,bmCloseDrag:.06,bmReach:90,bmG:.01,bmSoft:10,bmSpin:.6,bmDrag:.99,bmVmax:.5,bmKick:.5,bmWave:.05,bmWaveR:110,bmWaveV:1.2,rogueV:.22,whLife:2400,whReach:16,whPush:.06,whS:.12,whHeat:25,pulMax:12,pulW0:.045,pulSpin:.00025,pulWmin:.006,pulLife:4800,pulL:34,pulHeat:.3,pulPush:.1,bhWarn:180,bhBurstRmax:45,bhBurstGrow:1.2,bhBurstHeat:60,bhBurstPush:1.2,bhMax:6,bhEvery:30,bhTries:200,bhDense:1.2,bhSpScale:.4,bhGap:20,bhR0:1.3,bhRg:.12,bhG:.2,bhSoft:4,bhSpin:.7,bhReach:26,bhEat:.25,bhHeat:30,bhS:.25,bhM0:20,bbR:2.5,bbV:0,bbT:40,bbNoise:.8,bbCool:.012,bbE:.0068,bbP1:900,bbG0:200,bbG1:1100,bbI0:150,bbI1:900,bbIA:.0022,bbF0:550,bbF1:2400,bbEnd:2400,bbHubT:600,bbSpread:15,bbCoolT:900,sa:.8,capD:.9,pitch:3,cps:.004,gth:.42,gw:.06,ctf:1.5,ct:.13,cg:.0052,crs:10,crc:8,cro:22,cm:.15,wR:14,wr0:2,vdamp:.92,heatTool:8,gasTool:4,hmixOn:4,boost:10,hwide:6,tform:3,rcSat:1,hmix:0,novaRmax:30,novaGrow:3,flashLife:90,sig:.8,hblur:1,lifeCap:4000,lifeM:3000,lifeP:.6,gblur:8,G:.19,PV:.075,VG:1,PH:.06,damp:.8,vmax:.9,thr:.55,rate:.0011,hmax:20,lum:.008,novaHeat:13000,novaPush:.25,heatShow:.9,radCool:.0015,glow:.06,tempScale:4};
+const K={csT:45,csShrink:.95,csW0:.06,csW1:.8,csHeat:6,mbFar:1.7,mbNear:1.15,cv0:.12,cvMax:.9,cAcc:.035,cEnd:.45,isMax:90,isKickT:30,wW:.2,wTau:32,wKick:.35,swirl:.2,swMin:.35,swV:.3,swKeep:.6,swDecay:.95,wdGap:1500,pulKick:.08,pulDrag:.998,bpReach:80,bpG:.005,bpSpin:1.5,knHeat:2500,knR:12,wpReach:40,wpPush:.006,wpSpin:.004,wpMaxW:.12,pnLife:360,pnR:9,pnPush:.04,pnHeat:.08,wdMax:120,wdAcc:.0015,wdAccD:.9,wdLimit:3,wdHeat:1500,wdR:22,jetChance:.12,jetLife:300,jetL:11,jetPush:.05,jetHeat:.005,qFeed:125,qL:55,qHeat:.12,qPush:.06,magChance:.3,magLife:4200,magR:8,magHeat:400,vpReach:1.2,vpArm:1.5,crT:60,bhStarve:.07,bhStarveT:960,bhStarveGrace:240,bhVcrit:.6,VGs:.45,novaM:4,pblur:3,sG:.015,sDamp:.995,sDrag:.02,sVmax:.4,vecS:30,cSink:3,bwReach:80,bwG:.012,bwPush:.06,oHs:1,oPG:20,oTool:.25,gdS:.0003,hdS:.01,cS:.00006,oCS:.000047,oHS:.3,oRC:0,leak:1,leakH:1,leakMax:2,oSink:8,bhGlut:.9,bmClose:30,bmCloseDrag:.06,bmReach:90,bmG:.01,bmSoft:10,bmSpin:.6,bmDrag:.99,bmVmax:.5,bmKick:.5,bmWave:.05,bmWaveR:110,bmWaveV:1.2,rogueV:.22,whLife:2400,whReach:16,whPush:.06,whS:.12,whHeat:25,pulMax:12,pulW0:.045,pulSpin:.00025,pulWmin:.006,pulLife:4800,pulL:34,pulHeat:.3,pulPush:.1,bhWarn:180,bhBurstRmax:45,bhBurstGrow:1.2,bhBurstHeat:60,bhBurstPush:1.2,bhMax:6,bhEvery:30,bhTries:200,bhDense:1.2,bhSpScale:.4,bhGap:20,bhR0:1.3,bhRg:.12,bhG:.2,bhSoft:4,bhSpin:.7,bhReach:26,bhEat:.25,bhHeat:30,bhS:.25,bhM0:20,bbR:2.5,bbV:0,bbT:40,bbNoise:.8,bbCool:.012,bbE:.0068,bbP1:900,bbG0:200,bbG1:1100,bbI0:150,bbI1:900,bbIA:.0022,bbF0:550,bbF1:2400,bbEnd:2400,bbHubT:600,bbSpread:15,bbCoolT:900,sa:.8,capD:.9,pitch:3,cps:.004,gth:.42,gw:.06,ctf:1.5,ct:.13,cg:.0052,crs:10,crc:8,cro:22,cm:.15,wR:14,wr0:2,vdamp:.92,heatTool:8,gasTool:4,hmixOn:4,boost:10,hwide:6,tform:3,rcSat:1,hmix:0,novaRmax:30,novaGrow:3,flashLife:90,sig:.8,hblur:1,lifeCap:4000,lifeM:3000,lifeP:.6,gblur:8,G:.19,PV:.075,VG:1,PH:.06,damp:.8,vmax:.9,thr:.55,rate:.0011,hmax:20,lum:.008,novaHeat:13000,novaPush:.25,heatShow:.9,radCool:.0015,glow:.06,tempScale:4};
 function blur(src,dst,passes){
  let a=src;for(let p=0;p<passes;p++){
   for(let i=0;i<N;i++)t1[i]=(a[nL[i]]+2*a[i]+a[nR[i]])*.25;
@@ -673,6 +673,7 @@ function holeBurst(b){const e=b.m,R=Math.min(K.bhBurstRmax,6+K.bhBurstGrow*Math.
 function holeAge(){const keep=[];
  for(const b of holes){b.age++;if(b.wt!=null&&++b.wt>K.wTau*5)b.wt=null; // the wobble after a merger
   if(b.kt>0){b.kt--;b.vx+=b.kx;b.vy+=b.ky} // a merger's recoil builds up over a moment
+  if(b.ws){b.wa+=b.ws;b.ws*=K.swDecay;if(Math.abs(b.ws)<1e-4)b.ws=0} // and its wobbling shape keeps turning a little
   drift(b);
   // a hole that has swallowed nearly everything can't last: it starts dying at once, even if set to live forever
   if(b.doomAt==null&&b.m>=K.bhGlut*totalMass&&holeLife(b)-b.age>K.bhWarn)b.doomAt=b.age+K.bhWarn;
@@ -735,10 +736,13 @@ function clash(b,w){b.cw=null;w.cb=null;const M=b.m+Math.max(0,w.m),x=b.x+wd(w.x
 // both closing on their shared center of mass; they become one while still stretched, and the new hole wobbles round
 function startInspiral(A,B,dx,dy){const big=A.m>=B.m?A:B,sm=big===A?B:A,ox=big===A?dx:-dx,oy=big===A?dy:-dy,d=Math.hypot(ox,oy)||1;
  const close=-(((sm.ix+sm.vx)-(big.ix+big.vx))*ox+((sm.iy+sm.vy)-(big.iy+big.vy))*oy)/d; // current closing speed
- sm.into=big;sm.cv=Math.max(K.cv0,Math.min(K.cvMax,close));sm.m0i=sm.m;sm.it=0}
+ const tang=(((sm.ix+sm.vx)-(big.ix+big.vx))*-oy+((sm.iy+sm.vy)-(big.iy+big.vy))*ox)/d; // sideways motion sets the swirl's way and strength
+ sm.into=big;sm.cv=Math.max(K.cv0,Math.min(K.cvMax,close));sm.m0i=sm.m;sm.it=0;sm.d0=d;sm.sdir=tang<0?-1:1;sm.sw=Math.min(1,K.swMin+Math.abs(tang)/K.swV);sm.om=0}
 function inspiralStep(){for(const sm of holes){const big=sm.into;if(!big||sm.gone)continue;
   if(big.gone||big.dy>0){sm.into=null;continue} // its partner died or vanished: carry on alone
-  sm.it++;const ox=wd(sm.x-big.x,W),oy=wd(sm.y-big.y,H),d=Math.hypot(ox,oy)||1e-6,ux=ox/d,uy=oy/d,M=big.m+sm.m;
+  sm.it++;const ox=wd(sm.x-big.x,W),oy=wd(sm.y-big.y,H),d=Math.hypot(ox,oy)||1e-6,M=big.m+sm.m;
+  sm.om=sm.sdir*sm.sw*K.swirl*(.3+.7*Math.min(1,1-d/(sm.d0||d))); // the pair sweeps around its center, faster as it closes
+  const ca=Math.cos(sm.om),sa=Math.sin(sm.om),ux=(ox*ca-oy*sa)/d,uy=(ox*sa+oy*ca)/d;
   sm.cv=Math.min(K.cvMax,sm.cv+K.cAcc);const nd=Math.max(0,d-sm.cv),cx=big.x+ox*sm.m/M,cy=big.y+oy*sm.m/M;
   big.x=cx-ux*nd*sm.m/M;big.y=cy-uy*nd*sm.m/M;sm.x=cx+ux*nd*big.m/M;sm.y=cy+uy*nd*big.m/M;
   for(const h of [big,sm])if(P.wrap){h.x=((h.x%W)+W)%W;h.y=((h.y%H)+H)%H}
@@ -749,7 +753,7 @@ function inspiralStep(){for(const sm of holes){const big=sm.into;if(!big||sm.gon
    const ra=big.rd??holeR(big),rb=sm.rd??holeR(sm),pa=sm.m/M*nd,pb=big.m/M*nd,F=(x,y)=>ra*ra/((x+pa)**2+y*y+1e-9)+rb*rb/((x-pb)**2+y*y+1e-9),
     edge=(dx,dy)=>{let lo=0,hi=ra+rb+nd+2;for(let i=0;i<24;i++){const m=(lo+hi)/2;if(F(dx*m,dy*m)>=1)lo=m;else hi=m}return lo};
    const L=edge(1,0)+edge(-1,0),Wd=2*edge(0,1),e0=Math.sqrt(L/Wd)-1;
-   big.wa=Math.atan2(uy,ux);big.wt=0;big.wA=e0;const q=Math.min(sm.m,big.m)/Math.max(sm.m,big.m);big.wB=-K.wKick*Math.min(1,sm.cv/K.cvMax)*4*q/((1+q)*(1+q)); /* evenly matched pairs wobble most; a small hole falling into a big one barely ruffles it */merge(big,sm)}}}
+   big.wa=Math.atan2(uy,ux);big.ws=sm.om*K.swKeep;big.wt=0;big.wA=e0;const q=Math.min(sm.m,big.m)/Math.max(sm.m,big.m);big.wB=-K.wKick*Math.min(1,sm.cv/K.cvMax)*4*q/((1+q)*(1+q)); /* evenly matched pairs wobble most; a small hole falling into a big one barely ruffles it */merge(big,sm)}}}
 function merge(A,B){const big=A.m>=B.m?A:B,sm=big===A?B:A,M=A.m+B.m,q=sm.m/big.m;
  big.x+=wd(sm.x-big.x,W)*sm.m/M;big.y+=wd(sm.y-big.y,H)*sm.m/M;
  if(P.wrap){big.x=((big.x%W)+W)%W;big.y=((big.y%H)+H)%H}
@@ -1130,7 +1134,10 @@ function drawMore(sx,sy){ctx.globalCompositeOperation='lighter';
  for(const n of pnebs)wrapAt(n.x,n.y,n.r0*3,(x,y)=>{const k=n.t/n.life,r=(n.r0*(.4+1.6*Math.sqrt(k)))*sx,a=(1-k)*.55; // planetary nebula: soft colored shell
   const g=ctx.createRadialGradient(x*sx,y*sy,r*.55,x*sx,y*sy,r);g.addColorStop(0,`hsla(${n.hue},90%,55%,0)`);g.addColorStop(.7,`hsla(${n.hue},90%,60%,${a})`);g.addColorStop(1,`hsla(${n.hue+40},90%,60%,0)`);
   ctx.fillStyle=g;ctx.beginPath();ctx.arc(x*sx,y*sy,r,0,6.283);ctx.fill()});
- ctx.fillStyle='rgba(225,240,255,.95)';for(const d of wds){const z=Math.max(1.2,sx*.7)*(1+Math.min(1,d.acc/K.wdLimit));ctx.fillRect(d.x*sx-z/2,d.y*sy-z/2,z,z)} // white dwarfs: tiny, brightening as they gather gas
+ for(const d of wds){const f=Math.min(1,d.acc/K.wdLimit),r=Math.max(.7,sx*.32)*(1+.6*f),x=d.x*sx,y=d.y*sy; // white dwarfs: tiny round points, brightening as they gather gas
+  if(P.glow){const H=r*(3.5+3*f),g=ctx.createRadialGradient(x,y,0,x,y,H);g.addColorStop(0,`rgba(225,240,255,${.35+.4*f})`);g.addColorStop(1,'rgba(180,210,255,0)');
+   ctx.globalCompositeOperation='lighter';ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,H,0,6.2832);ctx.fill();ctx.globalCompositeOperation='source-over'}
+  ctx.fillStyle='rgba(235,245,255,.95)';ctx.beginPath();ctx.arc(x,y,r,0,6.2832);ctx.fill()}
  ctx.lineWidth=Math.max(1,sx*.45);
  for(const j of jets){const p=1-j.age/j.life;ctx.strokeStyle=`rgba(255,230,190,${(.55*p).toFixed(3)})`;ctx.beginPath();
   for(let side=0;side<2;side++){const a=j.a+side*Math.PI;ctx.moveTo(j.s.x*sx,j.s.y*sy);ctx.lineTo((j.s.x+Math.cos(a)*K.jetL)*sx,(j.s.y+Math.sin(a)*K.jetL)*sy)}ctx.stroke()}
