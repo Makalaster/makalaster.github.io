@@ -11,7 +11,7 @@ as it heats.
 
 ## Controls
 
-- **Play:** paint heat (carves a hot cavity), a line of gas, or a line of
+- **Play:** Add or Remove (X switches) with the paint tools: paint heat (carves a hot cavity), a line of gas, or a line of
   stars, or tap to drop black holes that pull in gas and stars, swallow them
   and grow; start a new nebula, starfield, galactic bar or Big Bang (a lumpy
   fireball that expands and cools while a web of filaments fades in, with stars
@@ -25,7 +25,8 @@ as it heats.
   default); vortex pressure (−150 to 150, as in the original) sets the
   center vortex's spin and strength: positive spins clockwise, negative the same
   strength counterclockwise, and 0 turns it off; star vortices that whirl gas around each star, winding bubbles and
-  outflows into curls (the two can be combined); gas pressure, gas spreading,
+  outflows into curls (the two can be combined); gas pressure, eddies (slow whirls
+  that stir gas and heat into swirls), gas spreading,
   heat dissipation, global cooling.
 - **Stars:** gas per star (how much gas each new star takes from around it and gives back when it dies), star temperature, lifespan, nova energy (0 to 1: the default is 0.05, and near the top novas blast most of the field clear), max
   star count, and the
@@ -58,7 +59,7 @@ Everything runs in one HTML file with no dependencies. Gas and heat live on a
 200x200 grid. Each tick, gravity (the gradient of smoothed density), gas
 pressure and heat pressure update a damped velocity field; gas and heat are then
 moved with a mass-conserving finite-volume (donor-cell) advection step and
-diffused. Heat stays where it lands and spreads at the heat dissipation rate, so
+diffused. Heat rides the eddies and spreads at the heat dissipation rate, so
 each new star clears a growing hole and each nova sends a front rolling through
 the gas, as in the original. Stars have their own motion: gravity pulls them
 toward dense gas and they swing through the filaments. The center vortex pulls
@@ -90,7 +91,7 @@ MIT. See [LICENSE](LICENSE).
 
 ### Gas transport
 
-Heat stays where it lands and spreads at the Heat dissipation rate, sending fronts out through the gas, as in the 2008 prototype. With Conserve mass off, two toggles on the Play tab let the total gas mass breathe up and down as it does in the original: **Hot gas swells** (expanding hot gas gains mass) and **Stars burn gas** (each new star burns gas from around it for good).
+Heat spreads at the Heat dissipation rate, sending fronts out through the gas, as in the 2008 prototype, and is carried along by the eddies. Hot gas cools fastest and faint warmth lingers, so the field neither runs away nor goes cold. With Conserve mass off, two toggles on the Play tab let the total gas mass breathe up and down as it does in the original: **Hot gas swells** (expanding hot gas gains mass) and **Stars burn gas** (each new star burns gas from around it for good). Each has a rate slider beneath it. As burning uses up the gas, what is left gets too thin to clump and star formation fades out; turn on **Thin gas keeps clumping** in the Gas tab to keep stars forming in thin gas.
 
 ### Settings between visits
 
