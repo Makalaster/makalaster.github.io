@@ -25,9 +25,9 @@ as it heats.
   default); vortex pressure (−150 to 150, as in the original) sets the
   center vortex's spin and strength: positive spins clockwise, negative the same
   strength counterclockwise, and 0 turns it off; star vortices that whirl gas around each star, winding bubbles and
-  outflows into curls (the two can be combined); gas pressure, gas and heat
-  dissipation, global cooling.
-- **Stars:** star temperature, lifespan, nova energy (0 to 1: the default is 0.05, and near the top novas blast most of the field clear), max
+  outflows into curls (the two can be combined); gas pressure, gas spreading,
+  heat dissipation, global cooling.
+- **Stars:** gas per star (how much gas each new star takes from around it and gives back when it dies), star temperature, lifespan, nova energy (0 to 1: the default is 0.05, and near the top novas blast most of the field clear), max
   star count, and the
   mix of star classes (O, B, A, F, G, K, M) among new stars. Masses within a
   class follow a realistic lognormal initial mass function.
@@ -90,7 +90,7 @@ MIT. See [LICENSE](LICENSE).
 
 ### Gas transport
 
-Heat stays where it lands and spreads at the Heat dissipation rate, sending fronts out through the gas, as in the 2008 prototype. With Conserve mass off, the **Original gas transport** toggle in the Gas tab lets the total gas mass breathe up and down as it does in the original.
+Heat stays where it lands and spreads at the Heat dissipation rate, sending fronts out through the gas, as in the 2008 prototype. With Conserve mass off, two toggles on the Play tab let the total gas mass breathe up and down as it does in the original: **Hot gas swells** (expanding hot gas gains mass) and **Stars burn gas** (each new star burns gas from around it for good).
 
 ### Settings between visits
 
@@ -104,7 +104,7 @@ Settings save automatically in your browser's local storage and come back next t
 
 Each has its own toggle in the Stars tab:
 
-- **Planetary nebulae and white dwarfs:** medium stars blow off an expanding shell that sweeps gas into a dense rim, where new stars can form, and leave a tiny white dwarf.
+- **Planetary nebulae and white dwarfs:** medium stars blow off an expanding shell that sweeps gas into a dense rim, where new stars can form, and leave a tiny white dwarf. Black holes bend nearby shells toward them, tear off and eat the side that comes close, and swallow white dwarfs; white holes flatten the side of a shell facing them. Each has its own toggle.
 - **White dwarf supernovae:** a white dwarf drifting through dense gas slowly gathers it until it blows up.
 - **Jets from newborn stars:** some new stars fire twin jets that plough outward, sweeping gas into clumps at their tips that can collapse into new stars, so a jet can leave a short chain of stars behind it.
 - **Quasar jets:** a black hole feeding hard fires twin beams across the field.

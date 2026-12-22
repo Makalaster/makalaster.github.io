@@ -203,7 +203,7 @@ details summary{cursor:pointer;font:600 15px Sora,Inter,sans-serif;color:var(--c
     <div>
       <h2>Gas and heat</h2>
       <div id="gasSl"></div>
-      <p class="note">Gas dissipation smooths the gas: low keeps it grainy with sharp cavities; high blurs everything, and near the top no stars can form. Heat dissipation sets how fast heat spreads from where it lands: higher sends wider, faster fronts through the gas. Changes show over 10–20 seconds, or start a new field.</p>
+      <p class="note">Gas spreading sets how fast gas smooths into its surroundings. It removes no gas: low keeps clouds sharp and their dense knots form stars quickly; high blurs the knots, so far fewer stars form. Heat dissipation sets how fast heat spreads from where it lands: higher sends wider, faster fronts through the gas. Changes show over 10–20 seconds, or start a new field.</p>
     </div>
   </section>
   <section class="tp" role="tabpanel" id="tp-stars" aria-labelledby="tab-stars" hidden>
@@ -289,7 +289,7 @@ details summary{cursor:pointer;font:600 15px Sora,Inter,sans-serif;color:var(--c
 <script>
 {
 let W=200,H=200,N=W*H; // grid size: 200x200 normally, widened to the screen's shape in full screen
-const MPS=0.01,GAS_MEAN=0.41;
+let MPS=0.01;const GAS_MEAN=0.41; // MPS: gas a new star takes per solar mass (the Gas per star slider); each star remembers what it took (s.g)
 const SL={
  brush:['Brush size',2,20,1,6],
  gravity:['Gravity strength',0,3,.05,1],
@@ -298,7 +298,8 @@ const SL={
  vortexS:['Star vortices',0,10,.01,0,'sq'],
  arms:['Spiral arms',1,8,1,4],
  vortexP:['Vortex pressure constant',-150,150,1,20],
- gasDiss:['Gas dissipation',0,1000,1,100,'sq'],
+ gasDiss:['Gas spreading',0,1000,1,100,'sq'],
+ starGas:['Gas per star',0.01,30,0.01,10,'sq'],
  heatDiss:['Heat dissipation',0,1,.01,.5],
  cooling:['Global cooling rate',0,1000,.1,5,'sq'],
  nova:['Nova energy',0,1,.005,.05,'cb'],
@@ -318,7 +319,7 @@ const SL={
  qFeed:['Feeding threshold',1,200,1,20,'sq'],
  speed:['Sim speed',1,6,1,2],
  opacity:['Gas opacity',0,1,.01,.85]};
-const CK={pulsars:['Pulsars',0],whites:['White holes',1],bhSpont:['Spontaneous black holes',0],bhMerge:['Holes attract, merge and collide',1],bhClick:['Click a black hole to collapse it',0],planetary:['Planetary nebulae and white dwarfs',1],wdSN:['White dwarf supernovae',1],jets:['Jets from newborn stars',1],quasars:['Quasar jets from feeding black holes',1],magnetars:['Magnetars',1],bhPulsar:['Black holes devour pulsars',1],whPulsar:['White holes revive pulsars',1],conserve:['Conserve mass',1],oGas:['Hot gas swells, stars burn gas',0],cull:['Cull red giants',1],wrap:['Wrap edges',0],
+const CK={pulsars:['Pulsars',0],whites:['White holes',1],bhSpont:['Spontaneous black holes',0],bhMerge:['Holes attract, merge and collide',1],bhClick:['Click a black hole to collapse it',0],pnBend:['Black holes bend nebula shells',1],pnFeed:['Black holes tear off and eat nebula shells',1],pnWhite:['White holes flatten nebula shells',1],wdEat:['Black holes swallow white dwarfs',1],planetary:['Planetary nebulae and white dwarfs',1],wdSN:['White dwarf supernovae',1],jets:['Jets from newborn stars',1],quasars:['Quasar jets from feeding black holes',1],magnetars:['Magnetars',1],bhPulsar:['Black holes devour pulsars',1],whPulsar:['White holes revive pulsars',1],conserve:['Conserve mass',1],oGas:['Hot gas swells',0],burn:['Stars burn gas',1],cull:['Cull red giants',1],wrap:['Wrap edges',0],
  showStats:['Stats',1],glow:['Star glow',1],keepAwake:['Keep screen on in full screen',1],showVec:['Vortex vectors',0],showQuad:['Quad tree',0],showContour:['Contours',0]};
 const COL={cVoid:['Space','#00000a'],cLow:['Cool gas','#2a38ff'],cHigh:['Warm gas','#ff26c8'],cHeat:['Hot gas','#ffb21f']};
 const PALS={Original:['#00000a','#2a38ff','#ff26c8','#ffb21f'],Emerald:['#010806','#0fa36a','#d4ff4a','#fff3b0'],Crimson:['#080104','#b0103a','#ff7a2a','#ffe9a0'],
@@ -338,12 +339,12 @@ const FS_PAGES=['Paint','New field','Settings','View'];
 const FSI=[['tool:heat','Paint','Heat'],['tool:gas','Paint','Gas'],['tool:star','Paint','Stars'],['tool:hole','Paint','Black hole'],['sl:brush','Paint'],['step','Paint','Step'],
  ['gen:neb','New field','Nebula'],['gen:star','New field','Starfield'],['gen:bar','New field','Bar'],['gen:bang','New field','Big Bang'],['gen:flat','New field','Flat gas'],
  // Settings, grouped as on the tabs (the bar shows them in this order too)
- ...[['Simulation','sl:speed','rand:go','tg:conserve','tg:oGas','tg:cull','tg:wrap'],
+ ...[['Simulation','sl:speed','rand:go','tg:conserve','tg:oGas','tg:burn','tg:cull','tg:wrap'],
   ['Gas','sl:gravity','sl:gfreq','sl:vortexG','sl:vortexS','sl:vortexP','sl:arms','sl:gasDiss','sl:heatDiss','sl:cooling'],
-  ['Stars','sl:starTemp','sl:life','sl:nova','sl:maxStars'],
+  ['Stars','sl:starTemp','sl:life','sl:nova','sl:maxStars','sl:starGas'],
   ['Black holes','sl:bhLife','sl:rogue','tg:bhSpont','sl:bhChance','tg:bhMerge','tg:bhClick','tg:quasars','sl:qFeed'],
   ['Exotic objects','tg:pulsars','sl:pulChance','tg:magnetars','sl:magChance','tg:bhPulsar','tg:whPulsar','tg:whites','sl:whChance','sl:whPour'],
-  ['Star remnants','tg:planetary','sl:pnChance','tg:wdSN','sl:wdChance','tg:jets','sl:jetChance']]
+  ['Star remnants','tg:planetary','sl:pnChance','tg:wdSN','sl:wdChance','tg:pnBend','tg:pnFeed','tg:pnWhite','tg:wdEat','tg:jets','sl:jetChance']]
   .flatMap(([cat,...ids])=>ids.map(id=>[id,'Settings',id=='rand:go'?'Randomize':undefined,cat])),
  ...['showStats','glow','showVec','showQuad','showContour','keepAwake'].map(k=>['tg:'+k,'View']),['pal:next','View','Next palette'],['sl:opacity','View']];
 const FSID=new Set(FSI.map(f=>f[0]));
@@ -366,7 +367,7 @@ $('gravSl').innerHTML=slHTML(['gravity','gfreq','vortexG','vortexS','vortexP']);
 $('armSl').innerHTML=slHTML(['arms']);
 $('gasSl').innerHTML=slHTML(['gasDiss','heatDiss','cooling']);
 
-$('starSl').innerHTML=slHTML(['starTemp','life','nova','maxStars']);
+$('starSl').innerHTML=slHTML(['starTemp','life','nova','maxStars','starGas']);$('s_starGas').closest('.sl,label,div').insertAdjacentHTML('afterend','<p class="note">Gas each new star takes from around it, per solar mass, and gives back when it dies. Higher hollows out star-forming regions and slows them down.</p>');
 $('bhSl').innerHTML=slHTML(['bhLife','rogue']);
 // each object: its toggle, a one-line note, then its own sliders and dependent options, dimmed while it's off
 const objHTML=([k,note,sl=[],kids=[]])=>`<div class="obj" data-ck="${k}">${ckHTML([k])}${note?`<p class="note sub">${note}</p>`:''}${sl.length||kids.length?`<div class="kids">${slHTML(sl)}${kids.map(objHTML).join('')}</div>`:''}</div>`;
@@ -377,7 +378,11 @@ $('exObj').innerHTML=[['pulsars','Some massive stars leave one when they go nova
   [['magnetars','Throw sudden flares instead of sweeping beams.',['magChance']],['bhPulsar','Pulsars spiral in and are torn apart in a kilonova.'],['whPulsar','White holes push pulsars away and spin them back up.']]],
  ['whites','Can form when a black hole dies, pouring its mass back out until empty.',['whChance','whPour']]].map(objHTML).join('');
 $('remObj').innerHTML=[['planetary','Medium stars blow off an expanding shell that sweeps gas into a dense rim, where new stars can form, and leave a tiny white dwarf.',['pnChance'],
-  [['wdSN','A white dwarf drifting through dense gas slowly fills up, then blows.',['wdChance']]]],
+  [['wdSN','A white dwarf drifting through dense gas slowly fills up, then blows.',['wdChance']],
+   ['pnBend','A black hole\'s pull stretches the side of a shell facing it, moving where its new stars form.'],
+   ['pnFeed','A black hole that comes close tears off that side of the shell and swallows the gas and would-be stars on it.'],
+   ['pnWhite','A white hole\'s outflow flattens the side of a shell facing it.'],
+   ['wdEat','Black holes pull in nearby white dwarfs and swallow them, along with any supernova they were building toward.']]],
  ['jets','Some newborn stars fire twin jets that plough gas into clumps at their tips, which can collapse into new stars.',['jetChance']]].map(objHTML).join('');
 function syncObj(){for(const o of document.querySelectorAll('.obj'))o.classList.toggle('off',!P[o.dataset.ck])}
 const TABS=['play','gas','stars','look','save'];let tab='play';
@@ -390,13 +395,13 @@ $('tabs').addEventListener('keydown',e=>{const k=TABS.indexOf(tab);let n=-1;
  if(n>=0){e.preventDefault();setTab(TABS[n],true)}});
 try{const t=localStorage.getItem('starbirth-tab');if(t)setTab(t)}catch{}
 $('dispSl').innerHTML=slHTML(['opacity']);
-$('fieldCks').innerHTML=ckHTML(['conserve','oGas','cull','wrap']);$('ck_oGas').classList.add('sub');$('ck_oGas').insertAdjacentHTML('afterend','<p class="note sub" id="oGasNote">Expanding hot gas gains mass and stars burn it, so the total rises and falls with the heat, as in the original. Off, the field slowly thins.</p>');
+$('fieldCks').innerHTML=ckHTML(['conserve','oGas','burn','cull','wrap']);$('ck_oGas').classList.add('sub');$('ck_burn').classList.add('sub');$('ck_oGas').insertAdjacentHTML('afterend','<p class="note sub" id="oGasNote">Expanding hot gas gains mass as it spreads, as in the original. Without stars burning gas to balance it, the field keeps filling up.</p>');$('ck_burn').insertAdjacentHTML('afterend','<p class="note sub" id="burnNote">Each new star burns some of the gas around it for good, so the field slowly thins. With hot gas swelling too, the total rises and falls with the heat, as in the original.</p>');
 $('dispCks').innerHTML=ckHTML(['showStats','glow','showVec','showQuad','showContour','keepAwake']);
 $('dispCol').innerHTML=Object.keys(COL).map(k=>`<label><input type="color" id="k_${k}">${COL[k][0]}</label>`).join('');
 $('pals').innerHTML=Object.keys(PALS).map(n=>{const c=PALS[n];return`<button data-p="${n}" style="background:linear-gradient(90deg,${c[0]},${c[1]} 40%,${c[2]} 72%,${c[3]})">${n}</button>`}).join('');
 const fmt=(k,v)=>k=='whPour'?(+v).toFixed(2)+'×':['bhChance','rogue','pulChance','whChance','pnChance','wdChance','jetChance','magChance'].includes(k)?(v<.01&&v>0?(v*100).toFixed(1):Math.round(v*100))+'%':k=='bhLife'?(v>=125?'Forever':v+' s'):isSq(k)?(v<.1?(+v).toFixed(3):v<1?(+v).toFixed(2):(+v).toFixed(1)):SL[k][3]>=1?String(v|0):(+v).toFixed(SL[k][3]<.001?4:SL[k][3]<.01?3:2);
 function syncDeps(){const d={pnChance:P.planetary,wdChance:P.planetary&&P.wdSN,jetChance:P.jets,magChance:P.pulsars&&P.magnetars,qFeed:P.quasars};for(const k in d)$('s_'+k).disabled=!d[k];refreshFs()}
-function syncGasOpt(){const off=!P.conserve;$('ck_oGas').style.display=off?'':'none';$('oGasNote').style.display=off?'':'none'}
+function syncGasOpt(){const off=!P.conserve;for(const id of ['ck_oGas','oGasNote','ck_burn','burnNote'])$(id).style.display=off?'':'none'}
 function syncUI(){syncObj();syncGasOpt();syncDeps();
  for(const k in SL){$('s_'+k).value=isSq(k)?sqPos(k):P[k];$('o_'+k).textContent=fmt(k,P[k])}
  for(const k in CK)$('c_'+k).checked=P[k];
@@ -444,8 +449,8 @@ $('fsB').onclick=()=>setFs(true);$('fsExit').onclick=()=>setFs(false);$('fsPause
 // swipeable pages of controls; each control drives the matching panel control, so every side effect stays in one place
 const GENB={neb:'gNeb',star:'gStar',bar:'gBar',bang:'gBang',flat:'reset'};
 // shorter names for the full-screen bar and its chooser, where long labels don't fit
-const FSHORT={oGas:'Hot gas swells',cull:'Cull red giants',bhSpont:'Spontaneous holes',bhChance:'Hole collapse chance',bhMerge:'Holes merge',bhClick:'Click to collapse',quasars:'Quasar jets',
- bhPulsar:'Holes eat pulsars',whPulsar:'White holes revive pulsars',planetary:'Planetary nebulae',wdSN:'White dwarf supernovae',jets:'Newborn star jets',wdChance:'Supernova chance',pnChance:'Nebula chance',qFeed:'Quasar threshold',vortexP:'Vortex pressure',keepAwake:'Keep screen on'};
+const FSHORT={oGas:'Hot gas swells',burn:'Stars burn gas',cull:'Cull red giants',bhSpont:'Spontaneous holes',bhChance:'Hole collapse chance',bhMerge:'Holes merge',bhClick:'Click to collapse',quasars:'Quasar jets',
+ bhPulsar:'Holes eat pulsars',whPulsar:'White holes revive pulsars',planetary:'Planetary nebulae',wdSN:'White dwarf supernovae',jets:'Newborn star jets',wdChance:'Supernova chance',pnChance:'Nebula chance',qFeed:'Quasar threshold',vortexP:'Vortex pressure',keepAwake:'Keep screen on',pnBend:'Holes bend shells',pnFeed:'Holes eat shells',pnWhite:'White holes flatten shells',wdEat:'Holes eat white dwarfs'};
 const fsLabel=([id,,lb])=>{if(lb)return lb;const k=id.slice(3);return FSHORT[k]||(id.startsWith('sl:')?SL[k][0]:CK[k][0])};
 function buildFsChooser(){const on=new Set(P.fsItems);
  const box=f=>`<label class="ck"><input type="checkbox" data-fs="${f[0]}"${on.has(f[0])?' checked':''}>${fsLabel(f)}</label>`;
@@ -518,6 +523,10 @@ function splat(f,cx,cy,r,amt){
  for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const d2=dx*dx+dy*dy;if(d2>R*R)continue;
   const i=cellIdx(cx+dx,cy+dy);if(i<0)continue;const w=Math.exp(-d2/(r*r));ws.push(i,w);s+=w}
  if(!s)return;for(let k=0;k<ws.length;k+=2)f[ws[k]]+=amt*ws[k+1]/s}
+// burn up to amt of gas from a disk around a new star, never more than cap of what's there; returns what it took
+function burnLocal(cx,cy,r,amt,cap){let a=0;const ids=[];
+ for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(dx*dx+dy*dy>r*r)continue;const i=cellIdx(cx+dx,cy+dy);if(i>=0){ids.push(i);a+=gas[i]}}
+ if(a<=0)return 0;const f=Math.min(cap,amt/a);for(const i of ids)gas[i]*=1-f;return a*f}
 function takeGas(cx,cy,r,need){let a=0;const ids=[];
  for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(dx*dx+dy*dy>r*r)continue;const i=cellIdx(cx+dx,cy+dy);if(i>=0){ids.push(i);a+=gas[i]}}
  if(a<=0)return 0;const f=Math.min(1,need/a);for(const i of ids)gas[i]*=1-f;return a*f}
@@ -534,7 +543,7 @@ function fbm(oct,base){
   tot+=amp;amp*=.6}
  for(let i=0;i<N;i++)out[i]/=tot;return out}
 let holes=[];
-function clearAll(){gas.fill(0);heat.fill(0);vx.fill(0);vy.fill(0);stars=[];flashes=[];holes=[];whites=[];pulsars=[];waves=[];mags=[];pnebs=[];wds=[];jets=[];kilonovas=0;wdSNs=0;jetBorn=0;pnBorn=0;lastWdSN=-1e9;mergers=0;clashes=0;tick=0}
+function clearAll(){gas.fill(0);heat.fill(0);vx.fill(0);vy.fill(0);stars=[];flashes=[];holes=[];whites=[];pulsars=[];waves=[];mags=[];pnebs=[];wds=[];jets=[];kilonovas=0;wdSNs=0;jetBorn=0;pnBorn=0;wdEaten=0;lastWdSN=-1e9;mergers=0;clashes=0;tick=0}
 // star masses: lognormal, mostly red dwarfs, few hot stars
 function imf(){let tot=0;for(const c of MIX)tot+=Math.max(0,P['mix'+c[0]]);
  let c=MIX[6];if(tot>0){let r=rnd()*tot;for(const x of MIX){r-=Math.max(0,P['mix'+x[0]]);if(r<0){c=x;break}}}
@@ -550,7 +559,7 @@ let LIFEF=[.15,.3,1.5,.6,.5,.45,1];
 function lifeOf(m){let i=6;for(let k=0;k<MIX.length;k++)if(m>=MIX[k][1]){i=k;break}
  return P.life*Math.max(300,K.lifeM*LIFEF[i])*(0.5+Math.random())} // wide spread, so stars born together don't all die together
 function teff(m){return Math.min(42000,Math.max(2600,5800*Math.pow(m,0.55)))}
-function addStar(x,y,m){const s={x,y,m,age:0,life:lifeOf(m),giant:false,T:teff(m)};stars.push(s);return s}
+function addStar(x,y,m){const s={x,y,m,g:m*MPS,age:0,life:lifeOf(m),giant:false,T:teff(m)};stars.push(s);return s}
 function normGas(mean){let g=0;for(let i=0;i<N;i++)g+=gas[i];const k=mean*N/(g||1);for(let i=0;i<N;i++)gas[i]*=k}
 function grain(){const g=new Float32Array(N);for(let i=0;i<N;i++)g[i]=rnd();for(let i=0;i<N;i++)t1[i]=(g[i]*2+g[nR[i]]+g[nD[i]])/4;return t1}
 let lastGen='neb';
@@ -583,12 +592,12 @@ function stretch(f){const cx=W/2,cy=H/2;let g0=0,g1=0;
  const k=g1>0?g0/g1:1;for(let i=0;i<N;i++){gas[i]=t1[i]*k;heat[i]=t2[i]*k}}
 function generate(g){lastGen=g;bangOn=g=='bang';seed=(Math.random()*4294967296)>>>0;clearAll();gens[g]();recountMass();baseMass=totalMass;gNow=totalMass;pendLoss=0}
 const holeMass=()=>{let h=0;for(const b of holes)h+=b.m;for(const w of whites)h+=Math.max(0,w.m);for(const d of wds)h+=d.m;return h}; // compact objects hold mass too
-function recountMass(){let g=0;for(let i=0;i<N;i++)g+=gas[i];let sm=0;for(const s of stars)sm+=s.m;totalMass=g+sm*MPS+holeMass()}
+function recountMass(){let g=0;for(let i=0;i<N;i++)g+=gas[i];let sg=0;for(const s of stars)sg+=s.g??s.m*MPS;totalMass=g+sg+holeMass()}
 $('gNeb').onclick=()=>generate('neb');$('gStar').onclick=()=>generate('star');$('gBar').onclick=()=>generate('bar');$('gBang').onclick=()=>generate('bang');
 $('reset').onclick=()=>generate('flat');
 
 /* ---------- simulation ---------- */
-const K={csT:45,csShrink:.95,csW0:.06,csW1:.8,csHeat:6,mbFar:1.7,mbNear:1.15,cv0:.12,cvMax:.9,cAcc:.035,cEnd:.45,isMax:90,isKickT:30,wW:.2,wTau:32,wKick:.35,swirl:.2,swMin:.35,swV:.3,swKeep:.6,swDecay:.95,wdGap:1500,pulKick:.08,pulDrag:.998,bpReach:80,bpG:.005,bpSpin:1.5,knHeat:2500,knR:12,wpReach:40,wpPush:.006,wpSpin:.004,wpMaxW:.12,pnLife:360,pnR:9,pnPush:.04,pnSweep:.05,pnKnot:46,pnKnotF:.3,pnHeat:.08,wdMax:120,wdAcc:.0015,wdAccD:.9,wdLimit:3,wdHeat:1500,wdR:22,jetChance:.12,jetLife:300,jetL:18,jetV:.25,jetSweep:.06,jetCool:4,jetKnot:6,jetKnotF:.5,jetPush:.04,jetHeat:.004,qFeed:125,qL:55,qHeat:.12,qPush:.06,magChance:.3,magLife:4200,magR:8,magHeat:400,vpReach:1.2,vpArm:1.5,crT:60,bhStarve:.07,bhStarveT:960,bhStarveGrace:240,bhVcrit:.6,VGs:.45,novaM:4,pblur:3,sG:.015,sDamp:.995,sDrag:.02,sVmax:.4,vecS:30,cSink:3,bwReach:80,bwG:.012,bwPush:.06,oHs:1,oPG:20,oTool:.25,gdS:.0003,hdS:.01,cS:.00006,oCS:.000047,oHS:.3,oRC:0,leak:1,leakH:1,leakMax:2,oSink:8,bhGlut:.9,bmClose:30,bmCloseDrag:.06,bmReach:90,bmG:.01,bmSoft:10,bmSpin:.6,bmDrag:.99,bmVmax:.5,bmKick:.5,bmWave:.05,bmWaveR:110,bmWaveV:1.2,rogueV:.22,whLife:2400,whReach:16,whPush:.06,whS:.12,whHeat:25,pulMax:12,pulW0:.045,pulSpin:.00025,pulWmin:.006,pulLife:4800,pulL:34,pulHeat:.3,pulPush:.1,bhWarn:180,bhBurstRmax:45,bhBurstGrow:1.2,bhBurstHeat:60,bhBurstPush:1.2,bhMax:6,bhEvery:30,bhTries:200,bhDense:1.2,bhSpScale:.4,bhGap:20,bhR0:1.3,bhRg:.12,bhG:.2,bhSoft:4,bhSpin:.7,bhReach:26,bhEat:.25,bhHeat:30,bhS:.25,bhM0:20,bbR:2.5,bbV:0,bbT:40,bbNoise:.8,bbCool:.012,bbE:.0068,bbP1:900,bbG0:200,bbG1:1100,bbI0:150,bbI1:900,bbIA:.0022,bbF0:550,bbF1:2400,bbEnd:2400,bbHubT:600,bbSpread:15,bbCoolT:900,sa:.8,capD:.9,pitch:3,cps:.004,gth:.42,gw:.06,ctf:1.5,ct:.13,cg:.0052,crs:10,crc:8,cro:22,cm:.15,wR:14,wr0:2,vdamp:.92,heatTool:8,gasTool:4,hmixOn:4,boost:10,hwide:6,tform:3,rcSat:1,hmix:0,novaRmax:30,novaGrow:3,flashLife:90,sig:.8,hblur:1,lifeCap:4000,lifeM:3000,lifeP:.6,gblur:8,G:.19,PV:.075,VG:1,PH:.06,damp:.8,vmax:.9,thr:.55,rate:.0011,hmax:20,lum:.008,novaHeat:13000,novaPush:.25,heatShow:.9,radCool:.0015,glow:.06,tempScale:4};
+const K={starTakeR:4,pnS:32,pnReach:40,pnBendG:.03,pnWhiteG:.03,pnFeedF:.3,wdReach:30,wdG:.004,csRef:8,bwKeep:.15,blobMax:360,csT:45,csShrink:.95,csW0:.06,csW1:.8,csHeat:6,mbFar:1.7,mbNear:1.15,cv0:.12,cvMax:.9,cAcc:.035,cEnd:.45,isMax:90,isKickT:30,wW:.2,wTau:32,wKick:.35,swirl:.2,swMin:.35,swV:.3,swKeep:.6,swDecay:.95,wdGap:1500,pulKick:.08,pulDrag:.998,bpReach:80,bpG:.005,bpSpin:1.5,knHeat:2500,knR:12,wpReach:40,wpPush:.006,wpSpin:.004,wpMaxW:.12,pnLife:360,pnR:9,pnPush:.04,pnSweep:.05,pnKnot:46,pnKnotF:.3,pnHeat:.08,wdMax:120,wdAcc:.0015,wdAccD:.9,wdLimit:3,wdHeat:1500,wdR:22,jetChance:.12,jetLife:300,jetL:18,jetV:.25,jetSweep:.06,jetCool:4,jetKnot:6,jetKnotF:.5,jetPush:.04,jetHeat:.004,qFeed:125,qL:55,qHeat:.12,qPush:.06,magChance:.3,magLife:4200,magR:8,magHeat:400,vpReach:1.2,vpArm:1.5,crT:60,bhStarve:.07,bhStarveT:960,bhStarveGrace:240,bhVcrit:.6,VGs:.45,novaM:4,pblur:3,sG:.015,sDamp:.995,sDrag:.02,sVmax:.4,vecS:30,cSink:3,burnR:6,burnCap:.4,bwReach:80,bwG:.012,bwPush:.06,oHs:1,oPG:20,oTool:.25,gdS:.0003,hdS:.01,cS:.00006,oCS:.000047,oHS:.3,oRC:0,leak:1,leakH:1,leakMax:2,oSink:8,bhGlut:.9,bmClose:30,bmCloseDrag:.06,bmReach:90,bmG:.01,bmSoft:10,bmSpin:.6,bmDrag:.99,bmVmax:.5,bmKick:.5,bmWave:.05,bmWaveR:110,bmWaveV:1.2,rogueV:.22,whLife:2400,whReach:16,whPush:.06,whS:.12,whHeat:25,pulMax:12,pulW0:.045,pulSpin:.00025,pulWmin:.006,pulLife:4800,pulL:34,pulHeat:.3,pulPush:.1,bhWarn:180,bhBurstRmax:45,bhBurstGrow:1.2,bhBurstHeat:60,bhBurstPush:1.2,bhMax:6,bhEvery:30,bhTries:200,bhDense:1.2,bhSpScale:.4,bhGap:20,bhR0:1.3,bhRg:.12,bhG:.2,bhSoft:4,bhSpin:.7,bhReach:26,bhEat:.25,bhHeat:.5,bhS:.25,bhM0:20,bbR:2.5,bbV:0,bbT:40,bbNoise:.8,bbCool:.012,bbE:.0068,bbP1:900,bbG0:200,bbG1:1100,bbI0:150,bbI1:900,bbIA:.0022,bbF0:550,bbF1:2400,bbEnd:2400,bbHubT:600,bbSpread:15,bbCoolT:900,sa:.8,capD:.9,pitch:3,cps:.004,gth:.42,gw:.06,ctf:1.5,ct:.13,cg:.0052,crs:10,crc:8,cro:22,cm:.15,wR:14,wr0:2,vdamp:.92,heatTool:8,gasTool:4,hmixOn:4,boost:10,hwide:6,tform:3,rcSat:1,hmix:0,novaRmax:30,novaGrow:3,flashLife:90,sig:.8,hblur:1,lifeCap:4000,lifeM:3000,lifeP:.6,gblur:8,G:.19,PV:.075,VG:1,PH:.06,damp:.8,vmax:.9,thr:.55,rate:.0011,hmax:20,lum:.008,novaHeat:13000,novaPush:.25,heatShow:.9,radCool:.0015,glow:.06,tempScale:4};
 function blur(src,dst,passes){
  let a=src;for(let p=0;p<passes;p++){
   for(let i=0;i<N;i++)t1[i]=(a[nL[i]]+2*a[i]+a[nR[i]])*.25;
@@ -715,7 +724,7 @@ function blackWhite(){
  clashStep();
  for(const b of holes){if(b.gone||b.cw||b.into)continue;for(const w of whites){if(w.gone||w.cb)continue;
   const dx=wd(w.x-b.x,W),dy=wd(w.y-b.y,H),d=Math.hypot(dx,dy)||1e-6,rb=holeR(b),rw=whiteR(w);
-  if(d<rb+rw+2){b.cw=w;w.cb=b;b.ct=0;b.cr=d;b.ca=Math.atan2(-dy,-dx);b.cmx=b.x+dx*.5;b.cmy=b.y+dy*.5;b.cdir=((b.ix+b.vx)*dy-(b.iy+b.vy)*dx)<0?1:-1;break}
+  if(d<rb+rw+2){const wm=Math.max(0,w.m),qw=wm/(b.m+wm||1);b.cw=w;w.cb=b;b.ct=0;b.cr=d;b.cq=qw;b.ca=Math.atan2(-dy,-dx);b.cmx=b.x+dx*qw;b.cmy=b.y+dy*qw;b.cs=Math.min(1,Math.sqrt(2*Math.min(b.m,wm))/K.csRef);b.cdir=((b.ix+b.vx)*dy-(b.iy+b.vy)*dx)<0?1:-1;break}
   if(d>K.bwReach)continue;const f=1-d/K.bwReach,ux=dx/d,uy=dy/d,sw=Math.sqrt(Math.max(1,w.m0)),share=w.m/(w.m+b.m);
   const a=K.bwG*sw*f/(d+K.bmSoft)-K.bwPush*sw*share*f*f/(d+2); // pull from afar, shove back up close
   b.ix+=a*(ux-K.bmSpin*.5*uy);b.iy+=a*(uy+K.bmSpin*.5*ux);
@@ -725,13 +734,20 @@ function blackWhite(){
 function clashStep(){for(const b of holes){const w=b.cw;if(!w)continue;
   if(b.gone||w.gone){b.cw=null;if(w)w.cb=null;continue}
   b.ct++;const k=b.ct/K.csT;b.cr*=K.csShrink;b.ca+=b.cdir*(K.csW0+K.csW1/(b.cr+1));
-  const c=Math.cos(b.ca)*b.cr*.5,sn=Math.sin(b.ca)*b.cr*.5;
-  b.x=b.cmx+c;b.y=b.cmy+sn;w.x=b.cmx-c;w.y=b.cmy-sn;b.ix=b.iy=0;w.vx=w.vy=0;
+  const c=Math.cos(b.ca)*b.cr,sn=Math.sin(b.ca)*b.cr,q=b.cq??.5; // each sits on its own side of the center of mass: a giant barely moves
+  b.x=b.cmx+c*q;b.y=b.cmy+sn*q;w.x=b.cmx-c*(1-q);w.y=b.cmy-sn*(1-q);b.ix=b.iy=0;w.vx=w.vy=0;
   if(P.wrap){b.x=((b.x%W)+W)%W;b.y=((b.y%H)+H)%H;w.x=((w.x%W)+W)%W;w.y=((w.y%H)+H)%H}
-  splat(heat,b.cmx,b.cmy,2+3*k,K.csHeat*k*k);
-  if(b.ct>=K.csT||b.cr<1){b.x=b.cmx;b.y=b.cmy;clash(b,w)}}}
-function clash(b,w){b.cw=null;w.cb=null;const M=b.m+Math.max(0,w.m),x=b.x+wd(w.x-b.x,W)*.5,y=b.y+wd(w.y-b.y,H)*.5;b.gone=w.gone=1;clashes++;
- holeBurst({x,y,m:M});waves.push({x,y,r:2,amp:K.bmWave*2,max:K.bmWaveR*1.3});flashes.push({x,y,t:0,r:Math.min(30,10+Math.sqrt(M)*.5),big:1})}
+  splat(heat,b.cmx,b.cmy,2+3*k,K.csHeat*k*k*(b.cs??1));
+  if(b.ct>=K.csT||b.cr<1)clash(b,w)}}
+// black meets white like matter meets antimatter: an equal amount of mass annihilates from each, and the bigger one survives
+// with what's left (both go if the survivor would keep under bwKeep of its mass). The burst is the size of what annihilated
+function clash(b,w){b.cw=null;w.cb=null;const wm=Math.max(0,w.m),a=Math.min(b.m,wm),x=b.cmx??(b.x+wd(w.x-b.x,W)*.5),y=b.cmy??(b.y+wd(w.y-b.y,H)*.5);clashes++;
+ let M=2*a;
+ if(b.m>wm&&b.m-a>K.bwKeep*b.m){b.m-=a;w.gone=1;b.wt=0;b.wa=Math.random()*6.283;b.wA=0;b.wB=.18} // the black hole survives, lighter, with a shudder
+ else if(wm>b.m&&wm-a>K.bwKeep*wm){w.m-=a;b.gone=1} // the white hole survives and keeps pouring
+ else{M=b.m+wm;b.gone=w.gone=1}
+ const big=Math.min(1,Math.sqrt(M)/K.csRef);
+ holeBurst({x,y,m:M});waves.push({x,y,r:2,amp:K.bmWave*2*(.3+.7*big),max:K.bmWaveR*1.3*(.4+.6*big)});flashes.push({x,y,t:0,r:Math.min(30,4+Math.sqrt(M)*.5+6*big),big:1})}
 // merging, like two drops of mercury: once they touch, surface tension pulls them straight together, faster and faster,
 // both closing on their shared center of mass; they become one while still stretched, and the new hole wobbles round
 function startInspiral(A,B,dx,dy){const big=A.m>=B.m?A:B,sm=big===A?B:A,ox=big===A?dx:-dx,oy=big===A?dy:-dy,d=Math.hypot(ox,oy)||1;
@@ -785,7 +801,7 @@ function whiteStep(){const keep=[],vm=K.vmax;
 function whiteStar(s){for(const w of whites){const dx=wd(s.x-w.x,W),dy=wd(s.y-w.y,H),d=Math.hypot(dx,dy)||1e-6,re=whiteR(w),R=Math.min(45,K.whReach+re*3);
   if(d<R){const v=Math.min(.8,K.whS*Math.sqrt(w.m0)/(d+2)+(d<re*1.6?.5:0));s.x+=dx/d*v;s.y+=dy/d*v}}}
 // pulsars: spinning neutron stars left by some novas; two lighthouse beams heat the gas they sweep, then they spin down and fade
-let lastWdSN=-1e9,pulsars=[],mags=[],pnebs=[],wds=[],jets=[],kilonovas=0,wdSNs=0,jetBorn=0,pnBorn=0;
+let lastWdSN=-1e9,pulsars=[],mags=[],pnebs=[],wds=[],jets=[],kilonovas=0,wdSNs=0,jetBorn=0,pnBorn=0,wdEaten=0;
 function pulsarStep(){const keep=[],L=K.pulL;
  for(const p of pulsars){p.age++;if(p.vx==null){p.vx=0;p.vy=0}if(!moveCompact(p,true))continue;p.a+=p.w;p.w*=1-K.pulSpin;const pw=Math.max(0,1-p.age/p.life);if(pw<=0||p.w<K.pulWmin)continue;
   for(let side=0;side<2;side++){const ang=p.a+side*Math.PI,cxd=Math.cos(ang),syd=Math.sin(ang);
@@ -810,31 +826,51 @@ function magStep(){const keep=[];
  for(const g of mags){g.age++;if(!moveCompact(g,false))continue;const pw=Math.max(0,1-g.age/g.life);if(pw<=0)continue;
   if(g.age>=g.next){g.next=g.age+120+Math.random()*360;g.flare=1;splat(heat,g.x,g.y,K.magR,K.magHeat*pw);flashes.push({x:g.x,y:g.y,t:0,r:K.magR*1.6,mag:1})} // sudden flare
   if(g.flare>0)g.flare-=.03;keep.push(g)}mags=keep}
-function planetary(s){const m=s.m*MPS,keep=Math.min(m*.3,m);splat(gas,s.x,s.y,4,m-keep);splat(heat,s.x,s.y,3,K.pnHeat);
+function planetary(s){const m=s.g??s.m*MPS,keep=Math.min(m*.3,m);splat(gas,s.x,s.y,4,m-keep);splat(heat,s.x,s.y,3,K.pnHeat);
  pnebs.push({x:s.x,y:s.y,t:0,life:K.pnLife*(.8+.4*Math.random()),hue:150+Math.random()*80,r0:K.pnR*(.7+.6*Math.random())});
  if(wds.length>=K.wdMax){const o=wds.shift();splat(gas,o.x,o.y,2,o.m)}
  wds.push({x:s.x,y:s.y,vx:s.vx||0,vy:s.vy||0,m:keep,acc:0,age:0})}
-// planetary nebula: the dying star's envelope is a real expanding shell (the same radius that is drawn). As it grows it sweeps gas
-// outward into a dense rim. It also gathers a share of the fresh gas it takes in (the density just ahead of it, times the new ring of
-// area) into clumps, and each time enough has gathered a clump collapses into a new star on the rim; denser surroundings make more stars
+// planetary nebula: the dying star's envelope is a real expanding shell. It is tracked at pnS points around the ring, each with its own
+// radius, so holes can reshape it: a black hole's pull stretches the side facing it, a white hole's outflow flattens it, and a black hole
+// that comes close tears that side off and swallows what it sweeps up. As the shell grows it sweeps gas outward into a dense rim, and
+// gathers a share of the fresh gas it takes in into clumps; each time enough has gathered, a clump collapses into a new star on the rim
 const pnRad=n=>n.r0*(.4+1.6*Math.sqrt(Math.min(1,n.t/n.life)));
-function pnebStep(){const keep=[];for(const n of pnebs){n.t++;if(n.kt==null){n.kt=0;n.rp=pnRad(n)}
-  if(n.t>n.life){const a=Math.random()*6.2832,r=pnRad(n);dropAt(n.x+Math.cos(a)*r,n.y+Math.sin(a)*r,n.kt);continue} // a faded shell leaves its clump as gas
-  const p=1-n.t/n.life,r=pnRad(n),M=Math.max(12,Math.ceil(6.2832*r));let amb=0,na=0;const front=[];
-  for(let k=0;k<M;k++){const a=(k+.5)/M*6.2832,c=Math.cos(a),sn=Math.sin(a),i=cellIdx(n.x+c*(r-1),n.y+sn*(r-1));if(i<0)continue;
-   const t=gas[i]*K.pnSweep*p;gas[i]-=t;vx[i]+=c*K.pnPush*p;vy[i]+=sn*K.pnPush*p;
+function pnR(n,a){if(!n.rs)return pnRad(n);const S=K.pnS,f=((a/6.2832)%1+1)%1*S,q=f|0,t=f-q;return n.rs[q%S]*(1-t)+n.rs[(q+1)%S]*t}
+function pnInit(n){n.kt=0;n.rp=pnRad(n);n.rs=new Float32Array(K.pnS).fill(n.rp);n.torn=new Array(K.pnS).fill(null)}
+function pnShape(n,p){const S=K.pnS,base=pnRad(n),db=base-n.rp;
+ for(let q=0;q<S;q++){n.rs[q]+=db;if(n.torn[q]&&n.torn[q].gone)n.torn[q]=null;
+  const a=(q+.5)/S*6.2832,ux=Math.cos(a),uy=Math.sin(a),px=n.x+ux*n.rs[q],py=n.y+uy*n.rs[q];
+  if(P.pnBend||P.pnFeed)for(const h of holes){if(h.gone)continue;const vx_=wd(h.x-px,W),vy_=wd(h.y-py,H),d=Math.hypot(vx_,vy_)||1e-6;if(d>K.pnReach)continue;
+   const toward=(ux*vx_+uy*vy_)/d;
+   if(P.pnBend)n.rs[q]+=K.pnBendG*Math.sqrt(h.m)/(d+6)*toward*p; // pulled toward the hole
+   if(P.pnFeed&&!n.torn[q]&&d<holeR(h)*2.5+2)n.torn[q]=h} // close enough to be torn off
+  if(P.pnWhite)for(const w of whites){if(w.gone)continue;const vx_=wd(w.x-px,W),vy_=wd(w.y-py,H),d=Math.hypot(vx_,vy_)||1e-6;if(d>K.pnReach)continue;
+   const toward=Math.max(0,(ux*vx_+uy*vy_)/d);n.rs[q]-=K.pnWhiteG*Math.sqrt(Math.max(1,w.m0||w.m))/(d+6)*toward*p} // pushed back by the outflow
+  n.rs[q]=Math.max(base*.3,n.rs[q])}}
+function pnebStep(){const keep=[];for(const n of pnebs){n.t++;if(!n.rs)pnInit(n);
+  if(n.t>n.life){const a=Math.random()*6.2832,r=pnR(n,a);dropAt(n.x+Math.cos(a)*r,n.y+Math.sin(a)*r,n.kt);continue} // a faded shell leaves its clump as gas
+  const p=1-n.t/n.life;pnShape(n,p);const base=pnRad(n),M=Math.max(12,Math.ceil(6.2832*base));let amb=0,na=0,torn=0;const front=[];
+  for(let k=0;k<M;k++){const a=(k+.5)/M*6.2832,c=Math.cos(a),sn=Math.sin(a),q=Math.min(K.pnS-1,(a/6.2832*K.pnS)|0),r=n.rs[q],th=n.torn[q];
+   const i=cellIdx(n.x+c*(r-1),n.y+sn*(r-1));if(i<0)continue;const t=gas[i]*K.pnSweep*p;gas[i]-=t;
+   if(th){th.m+=t;th.feed+=t*K.pnFeedF;torn++;continue} // the torn-off side streams into the hole
+   vx[i]+=c*K.pnPush*p;vy[i]+=sn*K.pnPush*p;
    const o=cellIdx(n.x+c*(r+.8),n.y+sn*(r+.8));if(o>=0){gas[o]+=t;front.push(o)}else gas[i]+=t;
    const f=cellIdx(n.x+c*(r+3),n.y+sn*(r+3));if(f>=0){amb+=gas[f];na++}}
-  if(na&&front.length&&r>n.rp){const want=K.pnKnotF*(amb/na)*6.2832*r*(r-n.rp);let got=0; // fresh gas taken in this tick
+  if(na&&front.length&&base>n.rp){const want=K.pnKnotF*(amb/na)*6.2832*base*(base-n.rp)*(1-torn/M);let got=0; // fresh gas taken in by the intact part of the shell
    for(const o of front){const t=Math.min(gas[o]*.5,want/front.length);gas[o]-=t;got+=t}n.kt+=got}
-  n.rp=r;
-  while(n.kt>=K.pnKnot&&stars.length<P.maxStars){const a=Math.random()*6.2832,m=imf(),x=n.x+Math.cos(a)*(r+.5),y=n.y+Math.sin(a)*(r+.5);
-   n.kt-=K.pnKnot;pnBorn++;addStar(x,y,m);dropAt(x,y,K.pnKnot-m*MPS)} // the star keeps its share, the rest stays as gas
+  n.rp=base;
+  while(n.kt>=K.pnKnot&&stars.length<P.maxStars){let a=Math.random()*6.2832,tries=0;while(n.torn[Math.min(K.pnS-1,(a/6.2832*K.pnS)|0)]&&tries++<8)a=Math.random()*6.2832;
+   const r=pnR(n,a),m=imf(),x=n.x+Math.cos(a)*(r+.5),y=n.y+Math.sin(a)*(r+.5);
+   n.kt-=K.pnKnot;pnBorn++;const g=Math.min(K.pnKnot,m*MPS);addStar(x,y,m).g=g;dropAt(x,y,K.pnKnot-g)} // the star keeps its share (never more than the clump held), the rest stays as gas
   keep.push(n)}pnebs=keep}
-function atNebRim(x,y){for(const n of pnebs){const d=Math.hypot(wd(x-n.x,W),wd(y-n.y,H)),r=pnRad(n);if(Math.abs(d-r-.8)<2.5)return true}return false}
+function atNebRim(x,y){for(const n of pnebs){const dx=wd(x-n.x,W),dy=wd(y-n.y,H),d=Math.hypot(dx,dy),r=pnR(n,Math.atan2(dy,dx)+6.2832);if(Math.abs(d-r-.8)<2.5)return true}return false}
 function dropAt(x,y,amt){if(!(amt>0))return;for(const[dx,dy,w]of[[0,0,.6],[1,0,.1],[-1,0,.1],[0,1,.1],[0,-1,.1]]){const i=cellIdx(x+dx,y+dy);if(i>=0)gas[i]+=amt*w}}
 function wdStep(){const keep=[];
- for(const d of wds){d.age++;const u=samp(vx,d.x,d.y),v=samp(vy,d.x,d.y);d.vx=d.vx*.99+u*.01;d.vy=d.vy*.99+v*.01;drift(d);
+ for(const d of wds){d.age++;const u=samp(vx,d.x,d.y),v=samp(vy,d.x,d.y);d.vx=d.vx*.99+u*.01;d.vy=d.vy*.99+v*.01;
+  if(P.wdEat){let eaten=null;for(const h of holes){if(h.gone)continue;const dx=wd(h.x-d.x,W),dy=wd(h.y-d.y,H),dd=Math.hypot(dx,dy)||1e-6;if(dd>K.wdReach)continue;
+    if(dd<holeR(h)+1){eaten=h;break}const g=K.wdG*Math.sqrt(h.m)/(dd+6);d.vx+=dx/dd*g;d.vy+=dy/dd*g} // pulled toward the hole
+   if(eaten){eaten.m+=d.m;eaten.feed+=2;wdEaten++;flashes.push({x:d.x,y:d.y,t:0,r:4});continue}} // swallowed whole
+  drift(d);
   if(P.wdSN){const i=cellIdx(d.x,d.y);if(i>=0&&gas[i]>K.wdAccD){const t=gas[i]*K.wdAcc;gas[i]-=t;d.m+=t;d.acc+=t}} // gathers gas from dense surroundings
   if(P.wdSN&&d.acc>=K.wdLimit)d.acc=K.wdLimit; // full: waits its turn
   if(P.wdSN&&d.acc>=K.wdLimit&&tick-lastWdSN>K.wdGap&&Math.random()<.01*P.wdChance){wdSNs++;lastWdSN=tick; // supernovae stay rare: at most one every few seconds
@@ -856,7 +892,7 @@ function jetStep(){const keep=[];
     vx[i]+=c*K.jetPush*p;vy[i]+=sn*K.jetPush*p;if(r<h-K.jetCool)heat[i]+=K.jetHeat*p}
    j.k[side]+=swept*K.jetKnotF;jetDrop(hx+c*.8,hy+sn*.8,swept*(1-K.jetKnotF));
    if(j.k[side]>=K.jetKnot&&stars.length<P.maxStars){const m=imf();j.k[side]-=K.jetKnot;jetBorn++;
-    addStar(hx+Math.random()-.5,hy+Math.random()-.5,m);jetDrop(hx,hy,K.jetKnot-m*MPS); // the star keeps its share, the rest stays as gas
+    const g=Math.min(K.jetKnot,m*MPS);addStar(hx+Math.random()-.5,hy+Math.random()-.5,m).g=g;jetDrop(hx,hy,K.jetKnot-g); // the star keeps its share (never more than the clump held), the rest stays as gas
     if(P.jets&&m>=.5&&Math.random()<P.jetChance&&jets.length<60)jets.push({s:stars[stars.length-1],a:Math.random()*6.283,age:0,life:K.jetLife*(.6+.8*Math.random())})}}
   keep.push(j)}jets=keep} // jets started this tick were visited in the same loop, so they are kept too
 function quasarStep(){
@@ -879,11 +915,11 @@ function holeEat(){for(const b of holes){if(b.dy>0){b.feed*=.95;continue} // dyi
    const t=gas[i]*K.bhEat;gas[i]-=t;took+=t;heat[i]*=1-K.bhEat}
   b.m+=took;b.feed=b.feed*.97+took;if(took>0)splat(heat,b.x,b.y,re*1.8,took*K.bhHeat)}}
 function holeStar(s){for(const b of holes){const dx=wd(b.x-s.x,W),dy=wd(b.y-s.y,H),d=Math.hypot(dx,dy)||1e-6,re=holeR(b);
-  if(d<re){b.m+=s.m*MPS;b.feed+=s.m*MPS*4;return true}
+  if(d<re){const g=s.g??s.m*MPS;b.m+=g;b.feed+=g*4;return true}
   const R=Math.min(60,K.bhReach+re*3);if(d<R){const v=Math.min(.6,K.bhS*Math.sqrt(b.m)/(d+2));s.x+=(dx/d-K.bhSpin*dy/d)*v*.6;s.y+=(dy/d+K.bhSpin*dx/d)*v*.6}}
  return false}
 function step(){
- tick++;
+ tick++;MPS=P.starGas;
  // the wide gravity blur and the hot-gas mixing blur change slowly, so each is refreshed every other step, taking turns
  if(tick&1||tick<4)blur(gas,dens,K.gblur);blur(heat,hb,K.hblur);
  {const hs=K.oHs,g=K.oPG*hs;for(let i=0;i<N;i++)hb[i]=g*(1-Math.exp(-hb[i]/hs))} // heat pressure levels off, so a hot pinpoint pushes little and spread-out heat pushes a wide front
@@ -939,17 +975,17 @@ function step(){
  if(jets.length)jetStep();
  if(P.quasars&&holes.length)quasarStep();
  if(P.bhSpont)holeSpawn();
- let sm=0;for(const s of stars)sm+=s.m;
- if(P.conserve){pendLoss=0;if(tick%4==0){let g=0;for(let i=0;i<N;i++)g+=gas[i];gNow=g;const tgt=Math.max(0,totalMass-sm*MPS-holeMass());if(g>0){const k=tgt/g;for(let i=0;i<N;i++)gas[i]*=k}}}
- else{let g=0;for(let i=0;i<N;i++)g+=gas[i];if(pendLoss>0&&tick%8==0&&g>0){const k=1-Math.min(.5,pendLoss/g);for(let i=0;i<N;i++)gas[i]*=k;g*=k;pendLoss=0}gNow=g;totalMass=g+sm*MPS+holeMass()}
+ let sm=0,sg=0;for(const s of stars){sm+=s.m;sg+=s.g??s.m*MPS}
+ if(P.conserve){pendLoss=0;if(tick%4==0){let g=0;for(let i=0;i<N;i++)g+=gas[i];gNow=g;const tgt=Math.max(0,totalMass-sg-holeMass());if(g>0){const k=tgt/g;for(let i=0;i<N;i++)gas[i]*=k}}}
+ else{let g=0;for(let i=0;i<N;i++)g+=gas[i];if(pendLoss>0&&tick%8==0&&g>0){const k=1-Math.min(.5,pendLoss/g);for(let i=0;i<N;i++)gas[i]*=k;g*=k;pendLoss=0}gNow=g;totalMass=g+sg+holeMass()}
  // star formation in dense, not-too-hot gas
  const fr=bangOn?smooth(K.bbF0,K.bbF1,tick):1; // Big Bang: star formation kindles gradually
  if(stars.length<P.maxStars&&fr>0){
   for(let k=0;k<400;k++){const i=(Math.random()*N)|0,g=gas[i];
    if(g<K.thr||heat[i]>K.hmax||heat[i]>K.tform*g)continue; // no stars in hot gas
    const ex=g-K.thr;if(Math.random()>fr*K.rate*ex*20*(1+K.boost*ex*ex))continue; // dense knots ignite fast
-   const x=i%W,y=(i/W)|0,m=imf();if(pnebs.length&&atNebRim(x,y))pnBorn++;takeGas(x,y,2,m*MPS);if(!P.conserve&&baseMass>0){const r=gNow/baseMass;pendLoss+=(P.oGas?K.oSink:K.cSink)*r*r} // with Conserve mass off, each new star also burns gas that's never returned, spread over the whole field
-   addStar(x+Math.random()-.5,y+Math.random()-.5,m);if(P.jets&&m>=.5&&Math.random()<P.jetChance&&jets.length<60)jets.push({s:stars[stars.length-1],a:Math.random()*6.283,age:0,life:K.jetLife*(.6+.8*Math.random())});
+   const x=i%W,y=(i/W)|0,m=imf();if(pnebs.length&&atNebRim(x,y))pnBorn++;const got=takeGas(x,y,K.starTakeR,m*MPS);if(!P.conserve&&P.burn&&baseMass>0){const r=gNow/baseMass,burn=(P.oGas?K.oSink:K.cSink)*r*r;pendLoss+=burn-burnLocal(x,y,K.burnR,burn,K.burnCap)} // with Conserve mass off, each new star also burns gas for good, from its own surroundings, so busy clusters thin out the gas around them
+   addStar(x+Math.random()-.5,y+Math.random()-.5,m).g=got;if(P.jets&&m>=.5&&Math.random()<P.jetChance&&jets.length<60)jets.push({s:stars[stars.length-1],a:Math.random()*6.283,age:0,life:K.jetLife*(.6+.8*Math.random())});
    if(stars.length>=P.maxStars)break}}
  const st=P.starTemp,keep=[];
  for(const s of stars){
@@ -969,7 +1005,7 @@ function step(){
    // blast size grows with nova energy; flash disc shows its reach
    const e=P.nova*Math.min(s.m,K.novaM),rr=Math.min(K.novaRmax,3*Math.sqrt(Math.max(1,e/.15)));
    splat(heat,s.x,s.y,rr,e*K.novaHeat*(1+Math.min(1,e)));
-   splat(gas,s.x,s.y,3,s.m*MPS*(P.conserve?1:.5));
+   splat(gas,s.x,s.y,3,(s.g??s.m*MPS)*(P.conserve?1:.5));
    if(e>0)flashes.push({x:s.x,y:s.y,t:0,r:rr*1.8});
    if(P.pulsars&&pulsars.length+mags.length<K.pulMax&&Math.random()<P.pulChance){const ka=Math.random()*6.283,kv=K.pulKick*Math.random(),vx0=(s.vx||0)+Math.cos(ka)*kv,vy0=(s.vy||0)+Math.sin(ka)*kv; // neutron stars get a kick at birth
     if(P.magnetars&&Math.random()<P.magChance)mags.push({x:s.x,y:s.y,vx:vx0,vy:vy0,age:0,life:K.magLife*(.8+.4*Math.random()),next:60+Math.random()*240});
@@ -977,7 +1013,7 @@ function step(){
    const R=Math.ceil(rr*2.2),w2=rr*rr*1.3,str=Math.min(1,e*K.novaPush*4);for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const ox=dx+(s.x-Math.round(s.x)),oy=dy+(s.y-Math.round(s.y)),d2=ox*ox+oy*oy;if(d2<.25||d2>R*R)continue;const i=cellIdx(s.x+dx,s.y+dy);if(i<0)continue;const dd=Math.sqrt(d2),k=str*Math.exp(-d2/w2)*Math.min(1,dd/2.5)/dd;vx[i]+=ox*k;vy[i]+=oy*k}
   }else if(!s.giant&&!P.cull&&s.m>=0.6){s.giant=true;s.T=3300;s.life+=s.life*.18+80;keep.push(s)}
   else if(P.planetary&&s.m>=.6&&Math.random()<P.pnChance)planetary(s)
-  else splat(gas,s.x,s.y,2,s.m*MPS*(P.conserve?1:.5))}
+  else splat(gas,s.x,s.y,2,(s.g??s.m*MPS)*(P.conserve?1:.5))}
  stars=keep;
  for(const f of flashes)f.t++;flashes=flashes.filter(f=>f.t<K.flashLife);
 }
@@ -1009,8 +1045,8 @@ function applyTool(f=1){
   totalMass+=add;baseMass+=add}
  else{ // dotted line of single stars along the path
   const j=r/12;
-  if(L<.01){if((starTick+=f)>=4){starTick-=4;const m=imf();addStar(ptr.x+(Math.random()-.5)*j,ptr.y+(Math.random()-.5)*j,m);totalMass+=m*MPS}}
-  else{toolAcc+=L;while(toolAcc>=1.3){toolAcc-=1.3;const f=1-toolAcc/L,m=imf();addStar(a.x+dx*f+(Math.random()-.5)*j,a.y+dy*f+(Math.random()-.5)*j,m);totalMass+=m*MPS}}}
+  if(L<.01){if((starTick+=f)>=4){starTick-=4;const m=imf(),x=ptr.x+(Math.random()-.5)*j,y=ptr.y+(Math.random()-.5)*j;addStar(x,y,m).g=takeGas(Math.round(x),Math.round(y),K.starTakeR,m*MPS)}}
+  else{toolAcc+=L;while(toolAcc>=1.3){toolAcc-=1.3;const f=1-toolAcc/L,m=imf(),x=a.x+dx*f+(Math.random()-.5)*j,y=a.y+dy*f+(Math.random()-.5)*j;addStar(x,y,m).g=takeGas(Math.round(x),Math.round(y),K.starTakeR,m*MPS)}}} // painted stars are made from the gas where they're painted
  prevPt={x:ptr.x,y:ptr.y}}
 let toolAcc=0;
 
@@ -1110,7 +1146,7 @@ function draw(){try{
 }
 function drawClash(sx,sy){ctx.globalCompositeOperation='lighter';
  for(const b of holes){if(!b.cw)continue;const k=Math.min(1,b.ct/K.csT),fl=.7+.3*Math.sin(b.ct*(.5+.9*k)); // pulses faster as they close
-  wrapAt(b.cmx,b.cmy,30,(mx,my)=>{const x=mx*sx,y=my*sy,R=(7+16*k)*sx,H=R*2.4;
+  const sz=.35+.65*(b.cs??1);wrapAt(b.cmx,b.cmy,30,(mx,my)=>{const x=mx*sx,y=my*sy,R=(7+16*k)*sx*sz,H=R*2.4;
    const h=ctx.createRadialGradient(x,y,0,x,y,H); // wide violet halo
    h.addColorStop(0,`rgba(170,90,255,${(.25+.45*k)*fl})`);h.addColorStop(.5,`rgba(130,60,255,${(.12+.25*k)*fl})`);h.addColorStop(1,'rgba(100,40,255,0)');
    ctx.fillStyle=h;ctx.beginPath();ctx.arc(x,y,H,0,6.2832);ctx.fill();
@@ -1140,18 +1176,20 @@ function drawHoles(sx,sy){for(const b of holes){const hr=holeR(b);b.rd=b.rd==nul
 const blobCv=document.createElement('canvas'),blobCtx=blobCv.getContext('2d',{willReadFrequently:true});
 function drawBlob(mem,lam,sx,sy){const o=mem[0],pts=mem.map(h=>({x:(o.x+wd(h.x-o.x,W))*sx,y:(o.y+wd(h.y-o.y,H))*sy,r:h.rd*sx}));
  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of pts){const m=p.r*1.6+3;x0=Math.min(x0,p.x-m);y0=Math.min(y0,p.y-m);x1=Math.max(x1,p.x+m);y1=Math.max(y1,p.y+m)}
- x0=Math.floor(x0);y0=Math.floor(y0);const w=Math.min(600,Math.ceil(x1-x0)),h=Math.min(600,Math.ceil(y1-y0));if(w<2||h<2)return;
+ x0=Math.floor(x0);y0=Math.floor(y0);const fw=Math.ceil(x1-x0),fh=Math.ceil(y1-y0);if(fw<2||fh<2)return;
+ // big blobs are worked out at lower resolution and scaled up (their edges are soft anyway), so any size is drawn whole
+ const sc=Math.min(1,K.blobMax/Math.max(fw,fh)),w=Math.max(2,Math.ceil(fw*sc)),h=Math.max(2,Math.ceil(fh*sc));
  if(blobCv.width<w||blobCv.height<h){blobCv.width=Math.max(w,blobCv.width);blobCv.height=Math.max(h,blobCv.height)}
- const img=blobCtx.createImageData(w,h),D=img.data,rm=pts.reduce((a,p)=>a+p.r,0)/pts.length,
-  cw=2/rm,rw=.5*Math.max(1,sx*.4)*1.22/rm; // edge softness and ring half-width, in field units
- for(let j=0;j<h;j++)for(let i=0;i<w;i++){const px=x0+i+.5,py=y0+j+.5;let mx=0,sum=0;
+ const img=blobCtx.createImageData(w,h),D=img.data,rm=pts.reduce((a,p)=>a+p.r,0)/pts.length*sc,
+  cw=2/rm,rw=.5*Math.max(1,sx*.4*sc)*1.22/rm; // edge softness and ring half-width, in field units
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){const px=x0+(i+.5)/sc,py=y0+(j+.5)/sc;let mx=0,sum=0;
   for(const p of pts){const dx=px-p.x,dy=py-p.y,f=p.r*p.r/(dx*dx+dy*dy+1e-6);sum+=f;if(f>mx)mx=f}
   const F=mx+lam*(sum-mx),k=(j*w+i)*4,core=Math.max(0,Math.min(1,(F-1)/cw+.5)),ring=Math.max(0,1-Math.abs(F-.718)/rw)*.55;
   if(ring>0&&core<1){D[k]=255;D[k+1]=240;D[k+2]=220;D[k+3]=ring*255}
   if(core>0){const a=core*255;if(a>=D[k+3]){D[k]=D[k+1]=D[k+2]=0;D[k+3]=a}}}
  blobCtx.clearRect(0,0,blobCv.width,blobCv.height);blobCtx.putImageData(img,0,0);
- const draw=(dx,dy)=>ctx.drawImage(blobCv,0,0,w,h,x0+dx,y0+dy,w,h);draw(0,0);
- if(P.wrap){const ww=W*sx,hh=H*sy;if(x0<0)draw(ww,0);if(x0+w>ww)draw(-ww,0);if(y0<0)draw(0,hh);if(y0+h>hh)draw(0,-hh)}}
+ const draw=(dx,dy)=>ctx.drawImage(blobCv,0,0,w,h,x0+dx,y0+dy,fw,fh);draw(0,0);
+ if(P.wrap){const ww=W*sx,hh=H*sy;if(x0<0)draw(ww,0);if(x0+fw>ww)draw(-ww,0);if(y0<0)draw(0,hh);if(y0+fh>hh)draw(0,-hh)}}
 function drawWhites(sx,sy){for(const w of whites)wrapAt(w.x,w.y,whiteR(w)*5,(wx_,wy_)=>{const re=whiteR(w)*sx,x=wx_*sx,y=wy_*sy,fade=Math.min(1,w.age/30)*Math.min(1,.35+w.m/(w.m0||1));
   const g=ctx.createRadialGradient(x,y,0,x,y,re*3.4);g.addColorStop(0,`rgba(245,250,255,${.7*fade})`);g.addColorStop(.25,`rgba(200,222,255,${.42*fade})`);g.addColorStop(.55,`rgba(150,195,255,${.14*fade})`);g.addColorStop(1,'rgba(120,170,255,0)');
   ctx.globalCompositeOperation='lighter';ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,re*3.4,0,6.283);ctx.fill();
@@ -1159,7 +1197,17 @@ function drawWhites(sx,sy){for(const w of whites)wrapAt(w.x,w.y,whiteR(w)*5,(wx_
   for(let k=0;k<8;k++){const a=w.a+k*.785;ctx.moveTo(x+Math.cos(a)*re*1.2,y+Math.sin(a)*re*1.2);ctx.lineTo(x+Math.cos(a)*re*4.2,y+Math.sin(a)*re*4.2)}ctx.stroke(); // slowly turning rays
   ctx.globalCompositeOperation='source-over';ctx.fillStyle=`rgba(245,250,255,${.9*fade})`;ctx.beginPath();ctx.arc(x,y,re*.8,0,6.283);ctx.fill()})}
 function drawMore(sx,sy){ctx.globalCompositeOperation='lighter';
- for(const n of pnebs)wrapAt(n.x,n.y,n.r0*3,(x,y)=>{const k=n.t/n.life,r=pnRad(n)*sx,a=(1-k)*.55; // planetary nebula: soft colored shell
+ for(const n of pnebs){const k=n.t/n.life,base=pnRad(n),a=(1-k)*.55;let plain=true;if(n.rs)for(let q=0;q<K.pnS;q++)if(n.torn[q]||Math.abs(n.rs[q]-base)>.04*base+.15){plain=false;break}
+  if(plain)continue;let mx=0;for(const v of n.rs)mx=Math.max(mx,v);wrapAt(n.x,n.y,mx*1.2,(x,y)=>{const cx=x*sx,cy=y*sy,S=K.pnS,pt=(q,f)=>{const am=(q+.5)/S*6.2832;return[cx+Math.cos(am)*n.rs[q]*sx*f,cy+Math.sin(am)*n.rs[q]*sx*f]};
+   // a reshaped shell: one soft band along its outline, broken where it has been torn off
+   let start=0;while(start<S&&!n.torn[start])start++;if(start===S)start=0;
+   for(const[f,wf,al]of[[.82,.32,.45],[.86,.12,.8]]){ctx.strokeStyle=`hsla(${n.hue},90%,60%,${a*al})`;ctx.lineWidth=Math.max(1,base*sx*wf);ctx.lineJoin=ctx.lineCap='round';ctx.beginPath();let pen=false;
+    for(let j=0;j<=S;j++){const q=(start+j)%S;if(n.torn[q]){pen=false;continue}const[px,py]=pt(q,f);if(pen)ctx.lineTo(px,py);else{ctx.moveTo(px,py);pen=true}}ctx.stroke()}
+   for(let q=0;q<S;q++){const th=n.torn[q];if(!th)continue;const[px,py]=pt(q,.86),hx=(x+wd(th.x-x,W))*sx,hy=(y+wd(th.y-y,H))*sy; // torn off: streams into the hole
+    const g=ctx.createLinearGradient(px,py,hx,hy);g.addColorStop(0,`hsla(${n.hue},90%,62%,${a*.8})`);g.addColorStop(1,`hsla(${n.hue+40},90%,62%,0)`);
+    ctx.strokeStyle=g;ctx.lineWidth=Math.max(1,base*sx*.07);ctx.beginPath();ctx.moveTo(px,py);ctx.quadraticCurveTo(px+(hx-px)*.3-(hy-py)*.25,py+(hy-py)*.3+(hx-px)*.25,hx,hy);ctx.stroke()}})}
+ for(const n of pnebs)wrapAt(n.x,n.y,n.r0*3,(x,y)=>{if(n.rs){const base=pnRad(n);for(let q=0;q<K.pnS;q++)if(n.torn[q]||Math.abs(n.rs[q]-base)>.04*base+.15)return}
+  const k=n.t/n.life,r=pnRad(n)*sx,a=(1-k)*.55; // planetary nebula: soft colored shell
   const g=ctx.createRadialGradient(x*sx,y*sy,r*.55,x*sx,y*sy,r);g.addColorStop(0,`hsla(${n.hue},90%,55%,0)`);g.addColorStop(.7,`hsla(${n.hue},90%,60%,${a})`);g.addColorStop(1,`hsla(${n.hue+40},90%,60%,0)`);
   ctx.fillStyle=g;ctx.beginPath();ctx.arc(x*sx,y*sy,r,0,6.283);ctx.fill()});
  for(const d of wds){const f=Math.min(1,d.acc/K.wdLimit),r=Math.max(.7,sx*.32)*(1+.6*f),x=d.x*sx,y=d.y*sy; // white dwarfs: tiny round points, brightening as they gather gas
@@ -1183,7 +1231,7 @@ function drawPulsars(sx,sy){const L=K.pulL;ctx.globalCompositeOperation='lighter
  ctx.globalCompositeOperation='source-over'}
 function measure(){let g=0,h=0;for(let i=0;i<N;i++){g+=gas[i];h+=heat[i]}
  let sm=0,gi=0;const cnt=[0,0,0,0,0,0,0];for(const s of stars){sm+=s.m;if(s.giant){gi++;continue}cnt[clsOf(s.T)]++}
- return{holes:holes.length,rogues:holes.filter(b=>b.rogue).length,whites:whites.length,pulsars:pulsars.length,mags:mags.length,wds:wds.length,kilonovas,wdSNs,jetBorn,pnBorn,jets:jets.length,mergers,clashes,holeMass:holeMass(),stars:stars.length,starMass:sm*MPS,gasMass:g,temp:h/N*K.tempScale,cnt,giants:gi,tick}}
+ return{holes:holes.length,rogues:holes.filter(b=>b.rogue).length,whites:whites.length,pulsars:pulsars.length,mags:mags.length,wds:wds.length,kilonovas,wdSNs,jetBorn,pnBorn,wdEaten,jets:jets.length,mergers,clashes,holeMass:holeMass(),stars:stars.length,starMass:sm*MPS,gasMass:g,temp:h/N*K.tempScale,cnt,giants:gi,tick}}
 // tap the stats panel for a diagnostic readout (for tracking down a blank full screen on phones)
 let diagOn=false,drawn=0;
 function diagHTML(){const row=(k,v)=>`<div class="r"><span>${k}</span><span>${v}</span></div>`;const o=[];
@@ -1203,7 +1251,7 @@ function stats(){
  el.innerHTML=`<div class="r"><span>Stars</span><span>${m.stars}</span></div>
  <div class="r"><span>Star mass</span><span>${m.starMass.toFixed(2)}</span></div>
  <div class="r"><span>Gas mass</span><span>${m.gasMass.toFixed(1)}</span></div>
- <div class="r"><span>Mean temperature</span><span>${m.temp.toFixed(2)}</span></div>`+(m.holes?`<div class="r"><span>Black holes</span><span>${m.holes}${m.rogues?` (${m.rogues} rogue)`:''}</span></div>`:'')+(m.whites?`<div class="r"><span>White holes</span><span>${m.whites}</span></div>`:'')+(m.mergers?`<div class="r"><span>Mergers</span><span>${m.mergers}</span></div>`:'')+(m.clashes?`<div class="r"><span>Black–white collisions</span><span>${m.clashes}</span></div>`:'')+(m.holes||m.whites?`<div class="r"><span>Hole mass</span><span>${m.holeMass.toFixed(0)}</span></div>`:'')+(m.pulsars?`<div class="r"><span>Pulsars</span><span>${m.pulsars}</span></div>`:'')+(m.mags?`<div class="r"><span>Magnetars</span><span>${m.mags}</span></div>`:'')+(m.wds?`<div class="r"><span>White dwarfs</span><span>${m.wds}</span></div>`:'')+(m.kilonovas?`<div class="r"><span>Kilonovas</span><span>${m.kilonovas}</span></div>`:'')+(m.jetBorn?`<div class="r"><span>Jet-triggered stars</span><span>${m.jetBorn}</span></div>`:'')+(m.pnBorn?`<div class="r"><span>Nebula-triggered stars</span><span>${m.pnBorn}</span></div>`:'')+(m.wdSNs?`<div class="r"><span>White dwarf supernovae</span><span>${m.wdSNs}</span></div>`:'')+
+ <div class="r"><span>Mean temperature</span><span>${m.temp.toFixed(2)}</span></div>`+(m.holes?`<div class="r"><span>Black holes</span><span>${m.holes}${m.rogues?` (${m.rogues} rogue)`:''}</span></div>`:'')+(m.whites?`<div class="r"><span>White holes</span><span>${m.whites}</span></div>`:'')+(m.mergers?`<div class="r"><span>Mergers</span><span>${m.mergers}</span></div>`:'')+(m.clashes?`<div class="r"><span>Black–white collisions</span><span>${m.clashes}</span></div>`:'')+(m.holes||m.whites?`<div class="r"><span>Hole mass</span><span>${m.holeMass.toFixed(0)}</span></div>`:'')+(m.pulsars?`<div class="r"><span>Pulsars</span><span>${m.pulsars}</span></div>`:'')+(m.mags?`<div class="r"><span>Magnetars</span><span>${m.mags}</span></div>`:'')+(m.wds?`<div class="r"><span>White dwarfs</span><span>${m.wds}</span></div>`:'')+(m.kilonovas?`<div class="r"><span>Kilonovas</span><span>${m.kilonovas}</span></div>`:'')+(m.jetBorn?`<div class="r"><span>Jet-triggered stars</span><span>${m.jetBorn}</span></div>`:'')+(m.pnBorn?`<div class="r"><span>Nebula-triggered stars</span><span>${m.pnBorn}</span></div>`:'')+(m.wdEaten?`<div class="r"><span>White dwarfs swallowed</span><span>${m.wdEaten}</span></div>`:'')+(m.wdSNs?`<div class="r"><span>White dwarf supernovae</span><span>${m.wdSNs}</span></div>`:'')+
  CLS.map((c,k)=>`<div class="cls"><span>${c[0]}</span><i style="width:${m.cnt[k]/mx*100}%;background:${c[2]}"></i><span>${m.cnt[k]}</span></div>`).join('')+
  (P.cull?'':`<div class="cls"><span>RG</span><i style="width:${m.giants/mx*100}%;background:#ff5a3a"></i><span>${m.giants}</span></div>`);
  if(diagOn)el.innerHTML+=diagHTML()}
@@ -1237,7 +1285,7 @@ function randomize(){preRand=JSON.parse(JSON.stringify(P));$('undoRand').disable
  put('starTemp',L(1,2.5));put('life',L(1,3));put('maxStars',L(750,2));
  for(const c of MIX)P['mix'+c[0]]=+(c[3]*L(1,3)).toFixed(2);
  P.bhSpont=ch(.3);put('bhChance',L(.1,3));put('bhLife',U(15,125));put('rogue',L(.05,3));P.bhMerge=ch(.85);
- P.pulsars=ch(.4);put('pulChance',U(.2,1));P.whites=ch(.8);put('whChance',U(.1,.8));put('whPour',L(1,2.5));P.conserve=ch(.8);P.oGas=ch(.3);for(const k of ['planetary','wdSN','jets','quasars','magnetars','bhPulsar','whPulsar'])P[k]=ch(.75);put('pnChance',U(.3,1));put('wdChance',L(.4,3));put('jetChance',L(.12,3));put('qFeed',L(20,3));put('magChance',U(.1,.6));
+ P.pulsars=ch(.4);put('pulChance',U(.2,1));P.whites=ch(.8);put('whChance',U(.1,.8));put('whPour',L(1,2.5));P.conserve=ch(.8);P.oGas=ch(.3);P.burn=ch(.8);for(const k of ['planetary','wdSN','jets','quasars','magnetars','bhPulsar','whPulsar','pnBend','pnFeed','pnWhite','wdEat'])P[k]=ch(.75);put('pnChance',U(.3,1));put('wdChance',L(.4,3));put('jetChance',L(.12,3));put('qFeed',L(20,3));put('magChance',U(.1,.6));
  if($('randCol').checked){const n=Object.keys(PALS);if(ch(.4)){const c=PALS[n[(Math.random()*n.length)|0]];Object.keys(COL).forEach((k,i)=>P[k]=c[i])}
   else{const h=Math.random()*360,hx=(hh,sl,l)=>{const a=sl*Math.min(l,1-l),f=x=>{const k=(x+hh/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};return'#'+f(0)+f(8)+f(4)};
    const c=[hx(h,.6,.03),hx(h+U(0,60),.9,.5),hx(h+U(90,200),.9,.6),hx(h+U(200,320),.95,.62)];Object.keys(COL).forEach((k,i)=>P[k]=c[i])}}
