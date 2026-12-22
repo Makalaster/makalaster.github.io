@@ -529,11 +529,14 @@ function samp(f,px,py){
 // grid cell for a position; integer-only math (the old float modulo was very slow with wrap on)
 function cellIdx(x,y){x=Math.round(x)|0;y=Math.round(y)|0;
  if(P.wrap){if(x<0||x>=W){x%=W;if(x<0)x+=W}if(y<0||y>=H){y%=H;if(y<0)y+=H}}else if(x<0||y<0||x>=W||y>=H)return -1;return y*W+x}
-function splat(f,cx,cy,r,amt){
- const R=Math.ceil(r*2),ws=[];let s=0;
- for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const d2=dx*dx+dy*dy;if(d2>R*R)continue;
-  const i=cellIdx(cx+dx,cy+dy);if(i<0)continue;const w=Math.exp(-d2/(r*r));ws.push(i,w);s+=w}
- if(!s)return;for(let k=0;k<ws.length;k+=2)f[ws[k]]+=amt*ws[k+1]/s}
+const brushes=new Map();
+function brushOf(r){let b=brushes.get(r);if(b)return b;const R=Math.ceil(r*2),dx=[],dy=[],w=[];let sum=0;
+ for(let y=-R;y<=R;y++)for(let x=-R;x<=R;x++){const d2=x*x+y*y;if(d2>R*R)continue;const q=Math.exp(-d2/(r*r));dx.push(x);dy.push(y);w.push(q);sum+=q}
+ b={R,dx:Int32Array.from(dx),dy:Int32Array.from(dy),w:Float64Array.from(w),sum};if(brushes.size>60)brushes.clear();brushes.set(r,b);return b}
+function splat(f,cx,cy,r,amt){const b=brushOf(r),{R,dx,dy,w}=b,n=w.length,X=Math.round(cx),Y=Math.round(cy);
+ if(X>=R&&Y>=R&&X<W-R&&Y<H-R){const c=Y*W+X,W1=W,sum=b.sum;for(let k=0;k<n;k++)f[c+dy[k]*W1+dx[k]]+=amt*w[k]/sum;return}
+ let sum=0;for(let k=0;k<n;k++)if(cellIdx(X+dx[k],Y+dy[k])>=0)sum+=w[k];
+ if(!sum)return;for(let k=0;k<n;k++){const i=cellIdx(X+dx[k],Y+dy[k]);if(i>=0)f[i]+=amt*w[k]/sum}}
 // burn up to amt of gas from a disk around a new star, never more than cap of what's there; returns what it took
 function burnLocal(cx,cy,r,amt,cap){let a=0;const ids=[];
  for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(dx*dx+dy*dy>r*r)continue;const i=cellIdx(cx+dx,cy+dy);if(i>=0){ids.push(i);a+=gas[i]}}
@@ -609,41 +612,82 @@ $('reset').onclick=()=>generate('flat');
 
 /* ---------- simulation ---------- */
 const K={thinRef:.32,thinMin:.03,swCap:.7,swT:2,eraseGas:.12,eraseHeat:.15,PL:.12,coolT:.3,rad:.002,radT:4,edModes:9,edL0:110,edL1:28,edV:.18,edOm:.0025,edEdge:14,starTakeR:4,pnS:32,pnReach:40,pnBendG:.03,pnWhiteG:.03,pnFeedF:.3,wdReach:30,wdG:.004,csRef:8,bwKeep:.15,blobMax:360,csT:45,csShrink:.95,csW0:.06,csW1:.8,csHeat:6,mbFar:1.7,mbNear:1.15,cv0:.12,cvMax:.9,cAcc:.035,cEnd:.45,isMax:90,isKickT:30,wW:.2,wTau:32,wKick:.35,swirl:.2,swMin:.35,swV:.3,swKeep:.6,swDecay:.95,wdGap:1500,pulKick:.08,pulDrag:.998,bpReach:80,bpG:.005,bpSpin:1.5,knHeat:2500,knR:12,wpReach:40,wpPush:.006,wpSpin:.004,wpMaxW:.12,pnLife:360,pnR:9,pnPush:.04,pnSweep:.05,pnKnot:46,pnKnotF:.3,pnHeat:.08,wdMax:120,wdAcc:.0015,wdAccD:.9,wdLimit:3,wdHeat:1500,wdR:22,jetChance:.12,jetLife:300,jetL:18,jetV:.25,jetSweep:.06,jetCool:4,jetKnot:6,jetKnotF:.5,jetPush:.04,jetHeat:.004,qFeed:125,qL:55,qHeat:.12,qPush:.06,magChance:.3,magLife:4200,magR:8,magHeat:400,vpReach:1.2,vpArm:1.5,crT:60,bhStarve:.07,bhStarveT:960,bhStarveGrace:240,bhVcrit:.6,VGs:.45,novaM:4,pblur:3,sG:.015,sDamp:.995,sDrag:.02,sVmax:.4,vecS:30,cSink:3,burnR:6,burnCap:.4,bwReach:80,bwG:.012,bwPush:.06,oHs:1,oPG:20,oTool:.25,gdS:.0003,hdS:.01,cS:.00006,oCS:.00067,oHS:.15,oRC:0,leak:1,leakH:1,leakMax:2,oSink:8,bhGlut:.9,bmClose:30,bmCloseDrag:.06,bmReach:90,bmG:.01,bmSoft:10,bmSpin:.6,bmDrag:.99,bmVmax:.5,bmKick:.5,bmWave:.05,bmWaveR:110,bmWaveV:1.2,rogueV:.22,whLife:2400,whReach:16,whPush:.06,whS:.12,whHeat:25,pulMax:12,pulW0:.045,pulSpin:.00025,pulWmin:.006,pulLife:4800,pulL:34,pulHeat:.3,pulPush:.1,bhWarn:180,bhBurstRmax:45,bhBurstGrow:1.2,bhBurstHeat:60,bhBurstPush:1.2,bhMax:6,bhEvery:30,bhTries:200,bhDense:1.2,bhSpScale:.4,bhGap:20,bhR0:1.3,bhRg:.12,bhG:.2,bhSoft:4,bhSpin:.7,bhReach:26,bhEat:.25,bhHeat:.5,bhS:.25,bhM0:20,bbR:2.5,bbV:0,bbT:40,bbNoise:.8,bbCool:.012,bbE:.0068,bbP1:900,bbG0:200,bbG1:1100,bbI0:150,bbI1:900,bbIA:.0022,bbF0:550,bbF1:2400,bbEnd:2400,bbHubT:600,bbSpread:15,bbCoolT:900,sa:.8,capD:.9,pitch:3,cps:.004,gth:.42,gw:.06,ctf:1.5,ct:.13,cg:.0052,crs:10,crc:8,cro:22,cm:.15,wR:14,wr0:2,vdamp:.92,heatTool:8,gasTool:4,hmixOn:4,boost:10,hwide:6,tform:3,rcSat:1,hmix:0,novaRmax:30,novaGrow:3,flashLife:90,sig:.8,hblur:1,lifeCap:4000,lifeM:3000,lifeP:.6,gblur:8,G:.19,PV:.075,VG:1,PH:.06,damp:.8,vmax:.9,thr:.55,rate:.0011,hmax:20,lum:.05,novaHeat:13000,novaPush:.25,heatShow:.8,gasShow:1.3,hotShow:2.5,radCool:.0015,glow:.06,tempScale:4};
+/* grid loops below walk row by row and reach neighbors by direct offset (only edge columns use the neighbor tables), with shared values
+   held in locals: several times cheaper than table lookups for every cell */
 function blur(src,dst,passes){
- let a=src;for(let p=0;p<passes;p++){
-  for(let i=0;i<N;i++)t1[i]=(a[nL[i]]+2*a[i]+a[nR[i]])*.25;
-  for(let i=0;i<N;i++)dst[i]=(t1[nU[i]]+2*t1[i]+t1[nD[i]])*.25;a=dst}}
+ const w=W,n=N,b=t1,L=nL,R=nR,U=nU,D=nD;let a=src;
+ for(let p=0;p<passes;p++){const s=a;
+  for(let o=0;o<n;o+=w){const e=o+w-1;b[o]=(s[L[o]]+2*s[o]+s[o+1])*.25;for(let i=o+1;i<e;i++)b[i]=(s[i-1]+2*s[i]+s[i+1])*.25;b[e]=(s[e-1]+2*s[e]+s[R[e]])*.25}
+  for(let o=0;o<n;o+=w){const e=o+w,u=U[o]-o,d=D[o]-o;for(let i=o;i<e;i++)dst[i]=(b[i+u]+2*b[i]+b[i+d])*.25}
+  a=dst}}
 // donor-cell finite-volume advection: conserves mass, compresses where flows converge,
 // spreads where they diverge; outflow is capped so no cell goes negative
 let fxF=new Float32Array(N),fyF=new Float32Array(N),scl=new Float32Array(N);
 function faces(){
- for(let i=0;i<N;i++){const R=nR[i],D=nD[i];fxF[i]=R==i?0:(vx[i]+vx[R])*.5;fyF[i]=D==i?0:(vy[i]+vy[D])*.5}
- if(P.eddy>0){const a=P.eddy*K.edV;for(let i=0;i<N;i++){if(nR[i]!=i)fxF[i]+=exF[i]*a;if(nD[i]!=i)fyF[i]+=eyF[i]*a}}
- faceScale()}
-function faceScale(){
- for(let i=0;i<N;i++){const L=nL[i],U=nU[i];let o=(fxF[i]>0?fxF[i]:0)+(fyF[i]>0?fyF[i]:0);
-  if(L!=i&&fxF[L]<0)o-=fxF[L];if(U!=i&&fyF[U]<0)o-=fyF[U];scl[i]=o>1?1/o:1}}
+ const w=W,n=N,R=nR,D=nD,u=vx,v=vy,X=fxF,Y=fyF,ed=P.eddy>0,a=ed?P.eddy*K.edV:0,ex=exF,ey=eyF,fr=Math.fround;
+ for(let o=0;o<n;o+=w){const e=o+w-1,d=D[o]-o,r=R[e],wall=d===0;
+  if(ed){for(let i=o;i<e;i++){X[i]=fr((u[i]+u[i+1])*.5)+ex[i]*a;Y[i]=wall?0:fr((v[i]+v[i+d])*.5)+ey[i]*a}
+   X[e]=r===e?0:fr((u[e]+u[r])*.5)+ex[e]*a;Y[e]=wall?0:fr((v[e]+v[e+d])*.5)+ey[e]*a}
+  else{for(let i=o;i<e;i++){X[i]=(u[i]+u[i+1])*.5;Y[i]=wall?0:(v[i]+v[i+d])*.5}
+   X[e]=r===e?0:(u[e]+u[r])*.5;Y[e]=wall?0:(v[e]+v[e+d])*.5}}
+ faceScale(fxF,fyF,scl)}
+function faceScale(X,Y,S){const w=W,n=N,L=nL,U=nU;
+ for(let o=0;o<n;o+=w){const e=o+w,u=U[o]-o;
+  for(let i=o,l=L[o];i<e;l=i++){const x=X[i],y=Y[i];let q=(x>0?x:0)+(y>0?y:0);
+   if(l!==i&&X[l]<0)q-=X[l];if(u!==0&&Y[i+u]<0)q-=Y[i+u];S[i]=q>1?1/q:1}}}
 /* eddies: big slow whirls that drift, merge and fade, stirring gas and heat together so colors fold into swirls instead of evening out.
    Built from a stream function, so they only stir: they never pile gas up or thin it out by themselves */
-let edM=null,edP=null,exF=null,eyF=null,edN=0,edW=null;
+let exQ=null,eyQ=null,exS=null,edA=-1,edM=null,edP=null,exF=null,eyF=null,edN=0,edW=null;
 function eddyStep(){
- if(!edM||edN!==W+"x"+H||edW!==P.wrap){edN=W+"x"+H;edW=P.wrap;edP=new Float32Array(N);exF=new Float32Array(N);eyF=new Float32Array(N);edM=[];
+ if(!edM||edN!==W+"x"+H||edW!==P.wrap){edN=W+"x"+H;edW=P.wrap;edP=new Float32Array(N);exF=new Float32Array(N);eyF=new Float32Array(N);exQ=new Float32Array(N);eyQ=new Float32Array(N);exS=new Float32Array(N);edA=-1;edM=[];
   for(let m=0;m<K.edModes;m++){const L=K.edL0*Math.pow(K.edL1/K.edL0,m/(K.edModes-1)),a=Math.random()*6.283;let nx=Math.round(W/L*Math.cos(a)),ny=Math.round(H/L*Math.sin(a));if(!nx&&!ny)nx=1;
    const kx=nx*6.2832/W,ky=ny*6.2832/H;edM.push({kx,ky,k:Math.hypot(kx,ky),ph:Math.random()*6.283,om:(Math.random()<.5?-1:1)*K.edOm*(.5+Math.random()),pa:Math.random()*6.283,wa:K.edOm*(.4+.6*Math.random())})}
   edM.t=-1e9}
- if(tick-edM.t>=8||tick<edM.t){edM.t=tick;edP.fill(0);const c=new Float32Array(W),q=new Float32Array(W);
+ if(tick-edM.t>=8||tick<edM.t){edM.t=tick;edA=-1;edP.fill(0);const c=new Float32Array(W),q=new Float32Array(W);
   for(const m of edM){const A=(.6+.4*Math.sin(m.pa+m.wa*tick))/m.k/Math.sqrt(edM.length);for(let x=0;x<W;x++){c[x]=Math.cos(m.kx*(x+1));q[x]=Math.sin(m.kx*(x+1))}
    for(let y=0,i=0;y<H;y++){const p=m.ky*(y+1)+m.ph+m.om*tick,cy=Math.cos(p)*A,sy=Math.sin(p)*A;for(let x=0;x<W;x++,i++)edP[i]+=c[x]*cy-q[x]*sy}}
   if(!P.wrap){const ed=d=>d<=0?0:d>=K.edEdge?1:(d/=K.edEdge,d*d*(3-2*d));for(let y=0,i=0;y<H;y++){const ey=ed(Math.min(y+1,H-1-y));for(let x=0;x<W;x++,i++)edP[i]*=ey*ed(Math.min(x+1,W-1-x))}} // die away at closed edges
   for(let i=0;i<N;i++){const x=i%W,y=(i/W)|0;exF[i]=edP[i]-(y||P.wrap?edP[nU[i]]:0);eyF[i]=-(edP[i]-(x||P.wrap?edP[nL[i]]:0))}}
- const a=P.eddy*K.edV;for(let i=0;i<N;i++){fxF[i]=nR[i]==i?0:exF[i]*a;fyF[i]=nD[i]==i?0:eyF[i]*a}
- faceScale();advect(heat,t2)}
-function advect(src,dst){dst.set(src);
- for(let i=0;i<N;i++){
-  let f=fxF[i];if(f){const R=nR[i],q=f>0?f*src[i]*scl[i]:f*src[R]*scl[R];dst[i]-=q;dst[R]+=q}
-  f=fyF[i];if(f){const D=nD[i],q=f>0?f*src[i]*scl[i]:f*src[D]*scl[D];dst[i]-=q;dst[D]+=q}}}
+ const a=P.eddy*K.edV;if(edA!==a){edA=a;for(let i=0;i<N;i++){exQ[i]=nR[i]==i?0:exF[i]*a;eyQ[i]=nD[i]==i?0:eyF[i]*a}faceScale(exQ,eyQ,exS)}
+ advect(heat,t2,exQ,eyQ,exS)}
+function advect(src,dst,X,Y,S){dst.set(src);
+ const w=W,n=N,Rn=nR,Dn=nD;
+ for(let o=0;o<n;o+=w){const e=o+w-1,d=Dn[o]-o;
+  for(let i=o;i<=e;i++){let f=X[i];const R=i<e?i+1:Rn[e],g=src[i]*1,si=S[i];
+   let q=f>0?f*g*si:f*src[R]*S[R];dst[i]-=q;dst[R]+=q;
+   f=Y[i];const D=i+d;q=f>0?f*g*si:f*src[D]*S[D];dst[i]-=q;dst[D]+=q}}}
+// push on the gas: gravity, gas and heat pressure, and the center vortex
+function momentum(ir,G,PV,PH,dm,vm,VC,SA){
+ const w=W,n=N,L=nL,R=nR,U=nU,Dn=nD,de=dens,p2=t2,h=hb,u=vx,v=vy,gs=gas,gth=K.gth,gw=K.gw,capD=K.capD,ctf=K.ctf,vmax=K.vmax,rx=rdX,ry=rdY,tx=tnX,ty=tnY,rm=rdM,sm=spM;
+ for(let o=0;o<n;o+=w){const e=o+w-1,up=U[o]-o,dn=Dn[o]-o;
+  for(let i=o;i<=e;i++){
+   const l=i>o?i-1:L[o],r=i<e?i+1:R[e],a_=i+up,b_=i+dn,lu=l+up,ld=l+dn,ru=r+up,rd=r+dn;
+   // isotropic (Sobel-weighted) gradient so swirls don't lock to the grid axes
+   const nlu=de[lu],nld=de[ld],nru=de[ru],nrd=de[rd];
+   const dDx=(2*(de[r]-de[l])+nru-nlu+nrd-nld)*.125,dDy=(2*(de[b_]-de[a_])+nld-nlu+nrd-nru)*.125;
+   let gl=1;if(gw){gl=(de[i]*ir-gth)/gw;gl=gl<0?0:gl>1?1:gl} // gravity only bites where gas is denser than the background, so flat gas stays calm
+   const Gl=G*gl*ir;let cx=0,cy=0;
+   if(VC){let cf=1-gs[i]/capD;if(cf<0)cf=0; // the pull fades where gas has already piled up, so the disk grows outward
+    cx=VC*(cf*(rx[i]+ctf*tx[i]*rm[i])+SA*(sm[r]-sm[l]));cy=VC*(cf*(ry[i]+ctf*ty[i]*rm[i])+SA*(sm[b_]-sm[a_]))}
+   const fx=cx+Gl*dDx-PV*(p2[r]-p2[l])*.5-PH*(h[r]-h[l])*.5,fy=cy+Gl*dDy-PV*(p2[b_]-p2[a_])*.5-PH*(h[b_]-h[a_])*.5;
+   let a=(u[i]+fx)*dm,b=(v[i]+fy)*dm;const sp=a*a+b*b;if(sp>vm){const k=vmax/Math.sqrt(sp);a*=k;b*=k}
+   u[i]=a;v[i]=b}}}
+// original-style transport: hot, expanding gas isn't thinned out as it spreads, so hot bubbles gain mass
+function swellGas(lk,lh){const w=W,n=N,L=nL,U=nU,X=fxF,Y=fyF,g=gas,h=heat,de=dens,out=t1,mx=K.leakMax,sT=K.swT;
+ for(let o=0;o<n;o+=w){const e=o+w,u=U[o]-o;
+  for(let i=o,l=L[o];i<e;l=i++){const dv=X[i]-X[l]+Y[i]-Y[i+u];if(dv>0&&g[i]<mx){const T=h[i]/(de[i]+.15),k=h[i]*lh;let q=lk*dv*(k<1?k:1)*T/(T+sT);if(q>.05)q=.05;out[i]+=g[i]*q}}}}
+// gas and heat spread to their neighbors, and heat cools
+function diffuse(gd,hd,cool,cl){const w=W,n=N,L=nL,R=nR,U=nU,Dn=nD,a=t1,b=t2,g=gas,h=heat,de=dens,cT=K.coolT,rad=K.rad,rT=K.radT;
+ for(let o=0;o<n;o+=w){const e=o+w-1,u=U[o]-o,d=Dn[o]-o;
+  for(let i=o;i<=e;i++){const l=i>o?i-1:L[o],r=i<e?i+1:R[e],p=a[i],q=b[i];
+   g[i]=p+gd*((a[l]+a[r]+a[i+u]+a[i+d])*.25-p);
+   /* cooling follows temperature: hot gas radiates strongly, so nothing runs away; lukewarm gas holds on to its last warmth, so color lingers */
+   const T=q/(de[i]+.15);let ls=cl*(T/(T+cT))+rad*T*T/(T+rT);if(ls>.2)ls=.2;
+   h[i]=(q+hd*((b[l]+b[r]+b[i+u]+b[i+d])*.25-q))*(cool-ls)}}}
+function sumOf(f){let q=0;for(let i=0,n=f.length;i<n;i++)q+=f[i];return q}
+function scaleBy(f,k){for(let i=0,n=f.length;i<n;i++)f[i]*=k}
 // vortex gravity: a divergence-free swirl, moved by back-tracing so it has no preferred grid direction
-let wOn=false;
+let wOn=false,wKey='';
 // vortex gravity: every star whirls the gas around it, fast close in and slower farther out;
 // that difference in speed winds rings and outflows into spiral arms, and crowded stars add up to big eddies
 // center vortex: a fixed point at the middle of the field that spins the gas (fast near the middle,
@@ -655,31 +699,35 @@ let armsBuilt=null;
 // vortex pressure (as in the original) shapes the arms: below 20 they reach farther and pull harder, above 20 the galaxy stays compact
 // vortex pressure, as in the original: its sign sets the spin direction (positive clockwise), its size the strength; 0 means no vortex
 const vpS=()=>P.vortexP<0?-1:1,vpM=()=>Math.sqrt(Math.abs(P.vortexP)/20);
-function buildCenter(){armsBuilt=P.arms;vpBuilt=vpS();const sg=vpS(),cx=W/2,cy=H/2,rs=K.crs,ro=K.cro,crT=K.crT;
+let spC=null,spS=null,spFor=null,spDirty=true;
+function buildCenter(){spDirty=true;wKey='';armsBuilt=P.arms;vpBuilt=vpS();const sg=vpS(),cx=W/2,cy=H/2,rs=K.crs,ro=K.cro,crT=K.crT;
  for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){const dx=x+.5-cx,dy=y+.5-cy,r=Math.hypot(dx,dy)||1e-6,th=Math.atan2(dy,dx),out=1/(1+(r/ro)**4);
   const T=r/(r+K.crc)/(1+r/crT),F=2*rs*r/(r*r+rs*rs)*out;spA[i]=P.arms*th-sg*K.pitch*Math.log(r+1);spE[i]=out*Math.min(1,r/12);
   rdM[i]=F;tnX[i]=-dy/r*T*sg;tnY[i]=dx/r*T*sg;rdX[i]=-dx/r*F;rdY[i]=-dy/r*F}}
 let wk=null,spPh=0,vpBuilt=null; // precomputed whirl kernel: offsets and tangential weights
-function starWhirl(VW){
+function starWhirl(VW){const wx_=wx,wy_=wy,W_=W;
  if(!wk||wk.R!=K.wR||wk.r0!=K.wr0){const R=K.wR,r0=K.wr0*K.wr0,o=[],kx=[],ky=[],ox=[],oy=[];
   for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const d2=dx*dx+dy*dy;if(d2>R*R||!d2)continue;const d=Math.sqrt(d2),f=1-d/R,k=f*f/(d2+r0);ox.push(dx);oy.push(dy);kx.push(-dy*k);ky.push(dx*k)}
   wk={R,r0:K.wr0,ox:Int16Array.from(ox),oy:Int16Array.from(oy),kx:Float32Array.from(kx),ky:Float32Array.from(ky)}}
  wx.fill(0);wy.fill(0);const {R,ox,oy,kx,ky}=wk,n=ox.length;
  for(const s of stars){const amp=VW*Math.sqrt(s.m),cx=Math.round(s.x),cy=Math.round(s.y);
-  if(cx>=R&&cy>=R&&cx<W-R&&cy<H-R){const c=cy*W+cx;for(let k=0;k<n;k++){const i=c+oy[k]*W+ox[k];wx[i]+=amp*kx[k];wy[i]+=amp*ky[k]}}
+  if(cx>=R&&cy>=R&&cx<W-R&&cy<H-R){const c=cy*W_+cx;for(let k=0;k<n;k++){const i=c+oy[k]*W_+ox[k];wx_[i]+=amp*kx[k];wy_[i]+=amp*ky[k]}}
   else for(let k=0;k<n;k++){const i=cellIdx(cx+ox[k],cy+oy[k]);if(i>=0){wx[i]+=amp*kx[k];wy[i]+=amp*ky[k]}}}
 }
-function capW(){for(let i=0;i<N;i++){const q=wx[i]*wx[i]+wy[i]*wy[i];if(q>.81){const k=.9/Math.sqrt(q);wx[i]*=k;wy[i]*=k}}}
+function capW(){const a=wx,b=wy;for(let i=0,n=N;i<n;i++){const q=a[i]*a[i]+b[i]*b[i];if(q>.81){const k=.9/Math.sqrt(q);a[i]*=k;b[i]*=k}}}
 // cubic (Catmull-Rom) back-trace: keeps filaments sharp while they wind up; clamped to its neighbors so it never overshoots
 function cr(a,b,c,d,t){return b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)))}
 const xi=new Int32Array(4),yi=new Int32Array(4);
-function swirl(f,lin){const w=P.wrap; // lin: cheaper bilinear sampling, fine for soft fields like heat
+const W_=()=>W,H_=()=>H,wx_=()=>wx,wy_=()=>wy,sw_=()=>sw;
+function swirl(f,lin){const w=P.wrap,W=W_(),H=H_(),wx=wx_(),wy=wy_(),sw=sw_(); // lin: cheaper bilinear sampling, fine for soft fields like heat
  for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){
   const ux=wx[i],uy=wy[i];if(ux*ux+uy*uy<1e-6){sw[i]=f[i];continue}
   let px=x-ux,py=y-uy;
   if(w){px=((px%W)+W)%W;py=((py%H)+H)%H}else{px=px<0?0:px>W-1?W-1:px;py=py<0?0:py>H-1?H-1:py}
   const x1=px|0,y1=py|0,fx=px-x1,fy=py-y1;
   if(lin){const x2=w?(x1+1)%W:Math.min(W-1,x1+1),y2=(w?(y1+1)%H:Math.min(H-1,y1+1))*W,r1=y1*W,a=f[r1+x1],b=f[r1+x2];sw[i]=a+(b-a)*fx+fy*(f[y2+x1]+(f[y2+x2]-f[y2+x1])*fx-a-(b-a)*fx);continue}
+  if(x1>0&&y1>0&&x1<W-2&&y1<H-2){const c=y1*W+x1,u=c-W,d=c+W,e=d+W,a1=f[c],b1=f[c+1],a2=f[d],b2=f[d+1];let lo=a1<b1?a1:b1,hi=a1<b1?b1:a1;if(a2<lo)lo=a2;if(b2<lo)lo=b2;if(a2>hi)hi=a2;if(b2>hi)hi=b2;
+   const o=cr(cr(f[u-1],f[u],f[u+1],f[u+2],fx),cr(f[c-1],a1,b1,f[c+2],fx),cr(f[d-1],a2,b2,f[d+2],fx),cr(f[e-1],f[e],f[e+1],f[e+2],fx),fy);sw[i]=o<lo?lo:o>hi?hi:o;continue}
   for(let k=0;k<4;k++){let a=x1-1+k,b=y1-1+k;xi[k]=w?(a+W)%W:a<0?0:a>=W?W-1:a;yi[k]=(w?(b+H)%H:b<0?0:b>=H?H-1:b)*W}
   const r0=yi[0],r1=yi[1],r2=yi[2],r3=yi[3],c0=xi[0],c1=xi[1],c2=xi[2],c3=xi[3];
   const a1=f[r1+c1],b1=f[r1+c2],a2=f[r2+c1],b2=f[r2+c2];
@@ -933,11 +981,12 @@ function holeSpawn(){if(holes.length>=K.bhMax||tick%K.bhEvery)return;let best=-1
  if(bg<K.bhDense||Math.random()>P.bhChance*K.bhSpScale)return;const x=best%W+.5,y=((best/W)|0)+.5;
  for(const b of holes)if(Math.hypot(wd(b.x-x,W),wd(b.y-y,H))<K.bhGap)return;
  const m=takeGas(Math.round(x),Math.round(y),3,K.bhM0);if(m>1)holes.push(newHole(x,y,m))}
-function holePull(){const vm=K.vmax;
+function holePull(){const vm=K.vmax,u=vx,v=vy,w=W,hh=H,wr=P.wrap,soft=K.bhSoft,spin=K.bhSpin;
  for(const b of holes){const re=holeR(b),R=Math.min(60,K.bhReach+re*3),st=K.bhG*Math.sqrt(b.m),cx=Math.round(b.x),cy=Math.round(b.y);
-  for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const ox=cx+dx-b.x,oy=cy+dy-b.y,d2=ox*ox+oy*oy;if(d2>R*R||d2<.01)continue;const i=cellIdx(cx+dx,cy+dy);if(i<0)continue;
-   const d=Math.sqrt(d2),f=1-d/R,a=st*f*f/(d2+K.bhSoft),ux=-ox/d,uy=-oy/d;
-   let p=vx[i]+a*(ux-K.bhSpin*uy),q=vy[i]+a*(uy+K.bhSpin*ux);const sp=p*p+q*q;if(sp>vm*vm){const k=vm/Math.sqrt(sp);p*=k;q*=k}vx[i]=p;vy[i]=q}}}
+  for(let dy=-R;dy<=R;dy++){let Y=Math.round(cy+dy);if(Y<0||Y>=hh){if(!wr)continue;Y=((Y%hh)+hh)%hh}
+   for(let dx=-R;dx<=R;dx++){const ox=cx+dx-b.x,oy=cy+dy-b.y,d2=ox*ox+oy*oy;if(d2>R*R||d2<.01)continue;let X=Math.round(cx+dx);if(X<0||X>=w){if(!wr)continue;X=((X%w)+w)%w}const i=Y*w+X;
+   const d=Math.sqrt(d2),f=1-d/R,a=st*f*f/(d2+soft),ux=-ox/d,uy=-oy/d;
+   let p=u[i]+a*(ux-spin*uy),q=v[i]+a*(uy+spin*ux);const sp=p*p+q*q;if(sp>vm*vm){const k=vm/Math.sqrt(sp);p*=k;q*=k}u[i]=p;v[i]=q}}}}
 function holeEat(){for(const b of holes){if(b.dy>0){b.feed*=.95;continue} // dying holes stop feeding
  const re=holeR(b),R=Math.ceil(re),cx=Math.round(b.x),cy=Math.round(b.y);let took=0;
   for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const ox=cx+dx-b.x,oy=cy+dy-b.y;if(ox*ox+oy*oy>re*re)continue;const i=cellIdx(cx+dx,cy+dy);if(i<0)continue;
@@ -951,39 +1000,30 @@ function step(){
  tick++;MPS=P.starGas;
  // the wide gravity blur and the hot-gas mixing blur change slowly, so each is refreshed every other step, taking turns
  if(tick&1||tick<4)blur(gas,dens,K.gblur);blur(heat,hb,K.hblur);
- {const hs=K.oHs,g=K.oPG*hs;for(let i=0;i<N;i++)hb[i]=g*(1-Math.exp(-hb[i]/hs))} // heat pressure levels off, so a hot pinpoint pushes little and spread-out heat pushes a wide front
+ {const hs=K.oHs,g=K.oPG*hs,h=hb,n=N;for(let i=0;i<n;i++){const q=h[i];h[i]=q?g*(1-Math.exp(-q/hs)):0}} // heat pressure levels off, so a hot pinpoint pushes little and spread-out heat pushes a wide front
  // both modes now respond evenly along the slider (the square root undoes the slider's squared curve)
  const vm_=vpM(),SA=K.sa*vm_,vc=P.vortexG>0&&P.vortexP!=0,vs=P.vortexS>0,VW=vc||vs,VC=vc?Math.sqrt(P.vortexG)*K.cg*vm_:0;
- if(VW){if(vs)starWhirl(Math.sqrt(P.vortexS)*K.VGs);else{wx.fill(0);wy.fill(0)}
-  if(vc){const a=Math.sqrt(P.vortexG)*K.ct*vm_;for(let i=0;i<N;i++){wx[i]+=a*tnX[i];wy[i]+=a*tnY[i]}}
-  capW();wOn=true}
- else if(wOn){wx.fill(0);wy.fill(0);wOn=false} // vortex switched off: clear its swirl so nothing keeps drifting
+ const wk_=VW?P.vortexG+'|'+P.vortexS+'|'+P.vortexP+'|'+P.arms+'|'+N:'';
+ if(VW){if(!vs?wKey!==wk_:(tick%3===0||wKey!==wk_)){wKey=wk_;if(vs)starWhirl(Math.sqrt(P.vortexS)*K.VGs);else{wx.fill(0);wy.fill(0)}
+  if(vc){const a=Math.sqrt(P.vortexG)*K.ct*vm_,p=wx,q=wy,tx=tnX,ty=tnY;for(let i=0,n=N;i<n;i++){p[i]+=a*tx[i];q[i]+=a*ty[i]}}
+  capW()}wOn=true}
+ else if(wOn){wx.fill(0);wy.fill(0);wOn=false;wKey=''} // vortex switched off: clear its swirl so nothing keeps drifting
  if(VC&&(armsBuilt!==P.arms||vpBuilt!==vpS()))buildCenter();
- if(VC){spPh+=K.cps*vpS();for(let i=0;i<N;i++)spM[i]=spE[i]*Math.cos(spA[i]-spPh)} // spiral density wave: four slowly turning arms that draw gas toward them
+ if(VC){spPh+=K.cps*vpS();if(spFor!==spE||spDirty){spDirty=false;spFor=spE;spC=new Float32Array(N);spS=new Float32Array(N);for(let i=0;i<N;i++){spC[i]=spE[i]*Math.cos(spA[i]);spS[i]=spE[i]*Math.sin(spA[i])}}
+  const m=spM,a=spC,b=spS,c=Math.cos(spPh),q=Math.sin(spPh);for(let i=0,n=N;i<n;i++)m[i]=a[i]*c+b[i]*q} // spiral density wave: four slowly turning arms that draw gas toward them
  if(K.hmix&&(!(tick&1)||tick<4))blur(heat,hw,K.hwide);
  /* Thin gas keeps clumping: once the field has thinned below its usual level, density is judged relative to how full it is */
  const rr=P.thinG?Math.max(K.thinMin,Math.min(1,gNow/N/K.thinRef)):1,ir=1/rr;
- for(let i=0;i<N;i++){const q=gas[i]*ir;t2[i]=q*(q+K.PL)}blur(t2,t2,K.pblur);
+ {const g=gas,o=t2,PL=K.PL;for(let i=0,n=N;i<n;i++){const q=g[i]*ir;o[i]=q*(q+PL)}}blur(t2,t2,K.pblur);
  gAcc+=P.gfreq;const doG=gAcc>=1;if(doG)gAcc-=1;
  const rP=bangOn?smooth(0,K.bbP1,tick):1,rG=bangOn?smooth(K.bbG0,K.bbG1,tick):1; // Big Bang: pressure and gravity fade in smoothly
  const G=doG?P.gravity*K.G/P.gfreq*rG:0,PV=K.PV*rP,PH=K.PH*rP,dm=K.damp,vm=K.vmax*K.vmax;
- for(let i=0;i<N;i++){
-  // isotropic (Sobel-weighted) gradient so swirls don't lock to the grid axes
-  const r_=nR[i],l_=nL[i],u_=nU[i],d_=nD[i];
-  const dDx=(2*(dens[r_]-dens[l_])+dens[nU[r_]]-dens[nU[l_]]+dens[nD[r_]]-dens[nD[l_]])*.125,
-        dDy=(2*(dens[d_]-dens[u_])+dens[nL[d_]]-dens[nL[u_]]+dens[nR[d_]]-dens[nR[u_]])*.125;
-
-  const cf=VC?Math.max(0,1-gas[i]/K.capD):0; // the pull fades where gas has already piled up, so the disk grows outward
-  const gl=K.gw?Math.min(1,Math.max(0,(dens[i]*ir-K.gth)/K.gw)):1,Gl=G*gl*ir; // gravity only bites where gas is denser than the background, so flat gas stays calm
-  const fx=(VC?VC*(cf*(rdX[i]+K.ctf*tnX[i]*rdM[i])+SA*(spM[r_]-spM[l_])):0)+Gl*dDx-PV*(t2[nR[i]]-t2[nL[i]])*.5-PH*(hb[nR[i]]-hb[nL[i]])*.5;
-  const fy=(VC?VC*(cf*(rdY[i]+K.ctf*tnY[i]*rdM[i])+SA*(spM[d_]-spM[u_])):0)+Gl*dDy-PV*(t2[nD[i]]-t2[nU[i]])*.5-PH*(hb[nD[i]]-hb[nU[i]])*.5;
-  let a=(vx[i]+fx)*dm,b=(vy[i]+fy)*dm;const sp=a*a+b*b;if(sp>vm){const k=K.vmax/Math.sqrt(sp);a*=k;b*=k}
-  vx[i]=a;vy[i]=b}
+ momentum(ir,G,PV,PH,dm,vm,VC,SA);
  if(holes.length)holePull();
  blur(vx,vx,1);blur(vy,vy,1);
  if(bangOn&&tick<K.bbHubT)stretch(1+K.bbE*(1-tick/K.bbHubT)); // Big Bang: space itself stretches, so the fireball grows evenly to fill the field
- if(P.eddy>0)eddyStep();else t2.set(heat);faces();advect(gas,t1); // heat spreads by dissipation, sending fronts out through the gas (as in the original), and rides the eddies
- if(P.oGas&&!P.conserve){const cap=1+K.swCap*P.swell,lk=K.leak*P.swell*(baseMass>0?Math.max(0,Math.min(1,(cap-gNow/baseMass)/(cap-1||1))):1),lh=1/K.leakH; /* levels off as the field fills, so gas breathes instead of flooding */for(let i=0;i<N;i++){const dv=fxF[i]-fxF[nL[i]]+fyF[i]-fyF[nU[i]];if(dv>0&&gas[i]<K.leakMax){const T=heat[i]/(dens[i]+.15),w=heat[i]*lh;let q=lk*dv*(w<1?w:1)*T/(T+K.swT);if(q>.05)q=.05;t1[i]+=gas[i]*q}}} // original-style transport: hot, expanding gas isn't thinned out as it spreads, so hot bubbles gain mass; star formation burns some up (more when there's extra), so the total rises while the field runs hot and falls back as it cools
+ if(P.eddy>0)eddyStep();else t2.set(heat);faces();advect(gas,t1,fxF,fyF,scl); // heat spreads by dissipation, sending fronts out through the gas (as in the original), and rides the eddies
+ if(P.oGas&&!P.conserve){const cap=1+K.swCap*P.swell,lk=K.leak*P.swell*(baseMass>0?Math.max(0,Math.min(1,(cap-gNow/baseMass)/(cap-1||1))):1),lh=1/K.leakH; /* levels off as the field fills, so gas breathes instead of flooding */swellGas(lk,lh)} // original-style transport: hot, expanding gas isn't thinned out as it spreads, so hot bubbles gain mass; star formation burns some up (more when there's extra), so the total rises while the field runs hot and falls back as it cools
  if(VW)swirl(t1);
  let cool=1;const cl=K.oCS*Math.sqrt(P.cooling); /* square root: useful along the whole slider */const gd=Math.min(.9,P.gasDiss*K.gdS),hd=Math.min(1,P.heatDiss*K.oHS);
  if(bangOn){ // Big Bang: fast cooling while the fireball expands, then small ripples that gravity grows into a web
@@ -991,12 +1031,7 @@ function step(){
   if(prim&&prim.length==N&&tick>K.bbI0&&tick<K.bbI1){const a=K.bbIA*Math.sin(Math.PI*(tick-K.bbI0)/(K.bbI1-K.bbI0)); // the web pattern fades in a little every tick
    for(let i=0;i<N;i++){const v=t1[i]*(1+a*prim[i]);t1[i]=v>0?v:0}}
   if(tick>K.bbEnd){bangOn=false;prim=null}}
- for(let i=0;i<N;i++){const g=t1[i],h=t2[i];
-  let d=gd+(hw[i]>K.hmixOn?K.hmix*(hw[i]-K.hmixOn):0);if(d>.9)d=.9; // gas in and around very hot regions churns and mixes
-  gas[i]=g+d*((t1[nL[i]]+t1[nR[i]]+t1[nU[i]]+t1[nD[i]])*.25-g);
-  /* cooling follows temperature: hot gas radiates strongly, so nothing runs away; lukewarm gas holds on to its last warmth, so color lingers */
-  const T=h/(dens[i]+.15),q=T/(T+K.coolT);let ls=cl*q+K.rad*T*T/(T+K.radT);if(ls>.2)ls=.2;
-  heat[i]=(h+hd*((t2[nL[i]]+t2[nR[i]]+t2[nU[i]]+t2[nD[i]])*.25-h))*(cool-ls)}
+ diffuse(gd,hd,cool,cl);
  if(holes.length&&P.bhMerge&&(holes.length>1||whites.length||holes.some(b=>b.ix||b.iy)))holeInteract();
  if(waves.length)waveStep();
  if(holes.length){holeEat();holeAge()}
@@ -1009,8 +1044,8 @@ function step(){
  if(P.quasars&&holes.length)quasarStep();
  if(P.bhSpont)holeSpawn();
  let sm=0,sg=0;for(const s of stars){sm+=s.m;sg+=s.g??s.m*MPS}
- if(P.conserve){pendLoss=0;if(tick%4==0){let g=0;for(let i=0;i<N;i++)g+=gas[i];gNow=g;const tgt=Math.max(0,totalMass-sg-holeMass());if(g>0){const k=tgt/g;for(let i=0;i<N;i++)gas[i]*=k}}}
- else{let g=0;for(let i=0;i<N;i++)g+=gas[i];if(pendLoss>0&&tick%8==0&&g>0){const k=1-Math.min(.5,pendLoss/g);for(let i=0;i<N;i++)gas[i]*=k;g*=k;pendLoss=0}gNow=g;totalMass=g+sg+holeMass()}
+ if(P.conserve){pendLoss=0;if(tick%4==0){const g=sumOf(gas);gNow=g;const tgt=Math.max(0,totalMass-sg-holeMass());if(g>0)scaleBy(gas,tgt/g)}}
+ else{let g=sumOf(gas);if(pendLoss>0&&tick%8==0&&g>0){const k=1-Math.min(.5,pendLoss/g);scaleBy(gas,k);g*=k;pendLoss=0}gNow=g;totalMass=g+sg+holeMass()}
  // star formation in dense, not-too-hot gas
  const fr=bangOn?smooth(K.bbF0,K.bbF1,tick):1; // Big Bang: star formation kindles gradually
  if(stars.length<P.maxStars&&fr>0){
@@ -1137,11 +1172,11 @@ function resize(){const r=cv.getBoundingClientRect();let d=Math.min(2,devicePixe
 new ResizeObserver(resize).observe(cv);resize();
 
 function draw(){try{
- const d=img.data,op=P.opacity,con=P.showContour,hs=K.heatShow;
- for(let i=0,j=0;i<N;i++,j+=4){
-  const g=gas[i],h=heat[i];
-  const T=h/(dens[i]+.15),tf=T/(T+hs),li=(tf*255)|0,gi=Math.min(1,(1-Math.exp(-g*K.gasShow*(1+K.hotShow*tf)))*op),hg=K.glow*(1-Math.exp(-h*.5));
-  let r=VR+ramp[li*3]*gi+MR*hg,gg=VG_+ramp[li*3+1]*gi+MG*hg,b=VB+ramp[li*3+2]*gi+MB*hg;
+ const d=img.data,op=P.opacity,con=P.showContour,hs=K.heatShow,gas_=gas,heat_=heat,de=dens,rp=ramp,gS=-K.gasShow,hS=K.hotShow,gW=K.glow,v0=VR,v1=VG_,v2=VB,m0=MR,m1=MG,m2=MB;
+ for(let i=0,j=0,n=N;i<n;i++,j+=4){
+  const g=gas_[i],h=heat_[i];
+  const T=h/(de[i]+.15),tf=T/(T+hs),li=((tf*255)|0)*3,gi=Math.min(1,(1-Math.exp(g*gS*(1+hS*tf)))*op),hg=gW*(1-Math.exp(-h*.5));
+  let r=v0+rp[li]*gi+m0*hg,gg=v1+rp[li+1]*gi+m1*hg,b=v2+rp[li+2]*gi+m2*hg;
   if(con){const l=(g*6)|0;if(l>0&&(l!=((gas[nR[i]]*6)|0)||l!=((gas[nD[i]]*6)|0))){r=r*.4+150;gg=gg*.4+210;b=b*.4+140}}
   d[j]=r;d[j+1]=gg;d[j+2]=b;d[j+3]=255}
  octx.putImageData(img,0,0);
@@ -1239,6 +1274,9 @@ function drawWhites(sx,sy){for(const w of whites)wrapAt(w.x,w.y,whiteR(w)*5,(wx_
   ctx.strokeStyle=`rgba(200,225,255,${.16*fade})`;ctx.lineWidth=Math.max(1,sx*.35);ctx.beginPath();
   for(let k=0;k<8;k++){const a=w.a+k*.785;ctx.moveTo(x+Math.cos(a)*re*1.2,y+Math.sin(a)*re*1.2);ctx.lineTo(x+Math.cos(a)*re*4.2,y+Math.sin(a)*re*4.2)}ctx.stroke(); // slowly turning rays
   ctx.globalCompositeOperation='source-over';ctx.fillStyle=`rgba(245,250,255,${.9*fade})`;ctx.beginPath();ctx.arc(x,y,re*.8,0,6.283);ctx.fill()})}
+const WDN=16;let wdAtlas=null;
+function buildWdAtlas(){wdAtlas=document.createElement('canvas');wdAtlas.width=64*WDN;wdAtlas.height=64;const c=wdAtlas.getContext('2d');
+ for(let k=0;k<WDN;k++){const x=k*64+32,g=c.createRadialGradient(x,32,0,x,32,32);g.addColorStop(0,`rgba(225,240,255,${.35+.4*k/(WDN-1)})`);g.addColorStop(1,'rgba(180,210,255,0)');c.fillStyle=g;c.fillRect(k*64,0,64,64)}}
 function drawMore(sx,sy){ctx.globalCompositeOperation='lighter';
  for(const n of pnebs){const k=n.t/n.life,base=pnRad(n),a=(1-k)*.55;let plain=true;if(n.rs)for(let q=0;q<K.pnS;q++)if(n.torn[q]||Math.abs(n.rs[q]-base)>.04*base+.15){plain=false;break}
   if(plain)continue;let mx=0;for(const v of n.rs)mx=Math.max(mx,v);wrapAt(n.x,n.y,mx*1.2,(x,y)=>{const cx=x*sx,cy=y*sy,S=K.pnS,pt=(q,f)=>{const am=(q+.5)/S*6.2832;return[cx+Math.cos(am)*n.rs[q]*sx*f,cy+Math.sin(am)*n.rs[q]*sx*f]};
@@ -1253,10 +1291,10 @@ function drawMore(sx,sy){ctx.globalCompositeOperation='lighter';
   const k=n.t/n.life,r=pnRad(n)*sx,a=(1-k)*.55; // planetary nebula: soft colored shell
   const g=ctx.createRadialGradient(x*sx,y*sy,r*.55,x*sx,y*sy,r);g.addColorStop(0,`hsla(${n.hue},90%,55%,0)`);g.addColorStop(.7,`hsla(${n.hue},90%,60%,${a})`);g.addColorStop(1,`hsla(${n.hue+40},90%,60%,0)`);
   ctx.fillStyle=g;ctx.beginPath();ctx.arc(x*sx,y*sy,r,0,6.283);ctx.fill()});
- for(const d of wds){const f=Math.min(1,d.acc/K.wdLimit),r=Math.max(.7,sx*.32)*(1+.6*f),x=d.x*sx,y=d.y*sy; // white dwarfs: tiny round points, brightening as they gather gas
-  if(P.glow){const H=r*(3.5+3*f),g=ctx.createRadialGradient(x,y,0,x,y,H);g.addColorStop(0,`rgba(225,240,255,${.35+.4*f})`);g.addColorStop(1,'rgba(180,210,255,0)');
-   ctx.globalCompositeOperation='lighter';ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,H,0,6.2832);ctx.fill();ctx.globalCompositeOperation='source-over'}
-  ctx.fillStyle='rgba(235,245,255,.95)';ctx.beginPath();ctx.arc(x,y,r,0,6.2832);ctx.fill()}
+ if(wds.length){ // white dwarfs: tiny round points, brightening as they gather gas; their halos come from a pre-drawn sheet
+  const r0=Math.max(.7,sx*.32);
+  if(P.glow){if(!wdAtlas)buildWdAtlas();ctx.globalCompositeOperation='lighter';for(const d of wds){const f=Math.min(1,d.acc/K.wdLimit),h=r0*(1+.6*f)*(3.5+3*f);ctx.drawImage(wdAtlas,Math.round(f*(WDN-1))*64,0,64,64,d.x*sx-h,d.y*sy-h,h*2,h*2)}ctx.globalCompositeOperation='source-over'}
+  ctx.fillStyle='rgba(235,245,255,.95)';ctx.beginPath();for(const d of wds){const r=r0*(1+.6*Math.min(1,d.acc/K.wdLimit)),x=d.x*sx,y=d.y*sy;ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,6.2832)}ctx.fill()}
  ctx.lineWidth=Math.max(1,sx*.45);
  for(const j of jets){const p=1-j.age/j.life;ctx.strokeStyle=`rgba(255,230,190,${(.55*p).toFixed(3)})`;ctx.beginPath();
   for(let side=0;side<2;side++){const a=j.a+side*Math.PI;ctx.moveTo(j.s.x*sx,j.s.y*sy);ctx.lineTo((j.s.x+Math.cos(a)*K.jetL)*sx,(j.s.y+Math.sin(a)*K.jetL)*sy)}ctx.stroke()}
