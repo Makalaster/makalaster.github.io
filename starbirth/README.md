@@ -28,6 +28,9 @@ as it heats.
   outflows into curls (the two can be combined); gas pressure, eddies (slow whirls
   that stir gas and heat into swirls), gas spreading,
   heat dissipation, global cooling.
+  **Drifting waves** (off by default) changes the physics so gas glides with little
+  friction and heat trapped behind long ribbons pushes them across the field,
+  sweeping up gas and lighting new stars as they go.
 - **Stars:** gas per star (how much gas each new star takes from around it and gives back when it dies), star temperature, lifespan, nova energy (0 to 1: the default is 0.05, and near the top novas blast most of the field clear), max
   star count, and the
   mix of star classes (O, B, A, F, G, K, M) among new stars. Masses within a
