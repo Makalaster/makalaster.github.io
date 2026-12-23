@@ -58,8 +58,8 @@ F toggles full screen.
 
 ## How it works
 
-Everything runs in one HTML file with no dependencies. Gas and heat live on a
-200x200 grid. Each tick, gravity (the gradient of smoothed density), gas
+It is plain JavaScript modules with no dependencies and no build step. Gas and
+heat live on a 200x200 grid. Each tick, gravity (the gradient of smoothed density), gas
 pressure and heat pressure update a damped velocity field; gas and heat are then
 moved with a mass-conserving finite-volume (donor-cell) advection step and
 diffused. Heat rides the eddies and spreads at the heat dissipation rate, so
@@ -72,17 +72,6 @@ moved with a cubic back-trace, so they have no preferred grid direction. Gravity
 only acts where gas is denser than the background, so flat gas stays calm until
 something gathers it. Stars don't form in hot gas. The star mix and lifetimes,
 heat levels and star motion were measured from the original running live.
-
-## Credits
-
-Inspired by *Gaslight*, one of the 2008 Spore prototypes by Maxis. This is an
-independent reimplementation written from scratch, tuned by eye against
-recordings of the original; it contains no code, art or other material from
-Electronic Arts or Maxis, and isn't affiliated with or endorsed by them.
-
-## License
-
-MIT. See [LICENSE](LICENSE).
 
 ### Exotic objects
 
@@ -118,4 +107,44 @@ Each has its own toggle in the Stars tab:
 
 Black holes also start dying early if they go hungry (little gas within reach, or moving too fast to feed), and with **Click a black hole to collapse it** on, a click sets one off. White hole pour speed is adjustable. Planetary nebulae, white dwarf supernovae, jets and magnetars each have a chance slider too.
 
-In full screen the screen stays awake (turn off **Keep screen on in full screen** in the Display tab).
+In full screen the screen stays awake (turn off **Keep screen on in full screen** in the Look tab).
+
+## Development
+
+The code is in `js/`:
+
+| Where | What |
+|---|---|
+| `main.js`, `app.js` | Entry point and animation loop |
+| `settings.js`, `config.js` | Live settings and saved-settings upgrades; tables of controls, colors and star classes |
+| `constants.js` | Every physics constant, with what it does |
+| `grid.js`, `world.js` | The gas and heat fields; everything else on the field, and mass totals |
+| `physics/` | One file per part of the simulation. `step.js` shows a whole tick in order |
+| `render/` | Drawing |
+| `ui/` | The panel, full-screen bar, paint tools, stats and saving |
+
+`physics/` never touches the page, so it can be tested without a browser.
+
+Browsers only load modules from a web server, so opening `index.html` as a file won't
+work. With [Node.js](https://nodejs.org) installed:
+
+```sh
+npm install     # once
+npm start       # serve it locally and open it
+npm run check   # formatting, lint and tests
+npm run format  # fix formatting
+```
+
+Add `?debug` to the address to get `window.starbirth` in the browser console, for stepping
+the simulation, placing objects and changing constants while it runs.
+
+## Credits
+
+Inspired by *Gaslight*, one of the 2008 Spore prototypes by Maxis. This is an
+independent reimplementation written from scratch, tuned by eye against
+recordings of the original; it contains no code, art or other material from
+Electronic Arts or Maxis, and isn't affiliated with or endorsed by them.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
