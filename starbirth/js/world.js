@@ -19,10 +19,15 @@ import { gas, sumOf } from './grid.js';
  *
  * White hole: m mass left, m0 mass at the start, life, a angle of its rays, cb black hole it is colliding with.
  *
- * Pulsar: a beam angle, w spin, life. Magnetar: next age of its next flare, flare brightness, life.
+ * Pair: a, b its members (whose pair field points back), kind, t ticks so far, turns ticks until they meet, d0 starting
+ *   distance, ang angle between them, dir which way they turn. While a
+ *   dwarf feeds: held gas piled up on it, fill how close it is to an outburst. White holes also have ix, iy: speed from pushes.
+ *
+ * Pulsar: a beam angle, w spin, life. missed: neutron stars it has met without merging (magnetars too). Magnetar: next age of its next flare, flare brightness, last age
+ *   at its last flare, a angle of its field, life.
  *
  * Nebula: t age, life, r0 size, hue, rs radius at each tracked point, rp radius last tick, torn which hole has torn
- *   off each point, kt gas gathered in clumps.
+ *   off each point, seam points pressed against another shell, kt gas gathered in clumps.
  *
  * White dwarf: m mass, acc gas gathered. Jet: s its star, a angle, life, k gas gathered at each tip.
  *
@@ -70,6 +75,9 @@ export const world = {
    */
   untouched: false,
 
+  /** Objects locked into a pair, spiraling together (see pairs.js). */
+  pairs: [],
+
   // Counts for the stats panel.
   mergers: 0,
   clashes: 0,
@@ -78,8 +86,16 @@ export const world = {
   pnBorn: 0,
   wdEaten: 0,
   wdSNs: 0,
+  nsMerged: 0,
+  wdMerged: 0,
+  wdTorn: 0,
+  starsMerged: 0,
+  outbursts: 0,
+  seamBorn: 0,
   /** Tick of the last white dwarf supernova. */
   lastWdSN: -1e9,
+  /** Tick when a white dwarf last paired up. */
+  lastDwarfPair: -1e9,
 };
 
 /** Remove every object and zero every counter. */
@@ -94,6 +110,14 @@ export function resetWorld() {
   world.nebulae = [];
   world.whiteDwarfs = [];
   world.jets = [];
+  world.pairs = [];
+  world.nsMerged = 0;
+  world.wdMerged = 0;
+  world.wdTorn = 0;
+  world.starsMerged = 0;
+  world.outbursts = 0;
+  world.seamBorn = 0;
+  world.lastDwarfPair = -1e9;
   world.kilonovas = 0;
   world.wdSNs = 0;
   world.jetBorn = 0;

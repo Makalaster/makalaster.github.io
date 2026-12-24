@@ -105,6 +105,21 @@ Each has its own toggle in the Stars tab:
 - **Black holes devour pulsars:** a pulsar spirals into a black hole and is torn apart in a kilonova.
 - **White holes revive pulsars:** a white hole pushes pulsars away and spins them back up.
 
+### Objects acting on each other
+
+Each of these has its own toggle in the Stars tab:
+
+- **Blasts and beams push objects:** explosions, beams, jets and ripples move stars, nebulae, white dwarfs and holes as well as gas. Light things move the most.
+- **White holes push each other away**, and squeeze the gas between them.
+- **Pulsars and magnetars merge:** two that meet may spiral together into a kilonova, sometimes leaving a black hole. Sliders set both chances; pairs that don't merge fly past each other.
+- **White dwarfs merge** into a single supernova.
+- **Pulsars tear white dwarfs apart:** a dwarf that strays close is shredded into a hot spiral, and the pulsar spins back up.
+- **Close stars merge:** two that nearly touch sometimes spiral into one heavier, hotter, bluer star.
+- **White dwarfs steal gas:** a dwarf captures a passing star and feeds on it. The star shrinks and reddens, and the dwarf flares each time the stolen gas ignites.
+- **Nebula shells press together:** they flatten where they meet, and most of their new stars form along the seam.
+
+A black or white hole nearby breaks up a pair before it merges.
+
 Black holes also start dying early if they go hungry (little gas within reach, or moving too fast to feed), and with **Click a black hole to collapse it** on, a click sets one off. White hole pour speed is adjustable. Planetary nebulae, white dwarf supernovae, jets and magnetars each have a chance slider too.
 
 In full screen the screen stays awake (turn off **Keep screen on in full screen** in the Look tab).

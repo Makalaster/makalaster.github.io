@@ -2,8 +2,9 @@
  * White holes: the reverse of a black hole. Nothing can get in; they push gas and stars away and pour out mass until empty.
  */
 import { K } from '../constants.js';
-import { H, W, cellAt, gas, heat, shortest, splat, vx, vy } from '../grid.js';
+import { H, W, cellAt, gas, heat, keepInField, shortest, splat, vx, vy } from '../grid.js';
 import { drift } from './black-holes.js';
+import { pushDwarfsFromWhiteHoles, repelWhiteHoles } from './encounters.js';
 import { settings } from '../settings.js';
 import { world } from '../world.js';
 
@@ -14,10 +15,24 @@ export const whiteHoleRadius = (w) => (K.bhR0 + K.bhRg * Math.sqrt(Math.max(0, w
 export function stepWhiteHoles() {
   const keep = [];
   const vm = K.vmax;
+  if (settings.whRepel && world.whites.length > 1) {
+    repelWhiteHoles();
+  }
+  if (settings.pushAll && world.whiteDwarfs.length) {
+    pushDwarfsFromWhiteHoles();
+  }
   for (const w of world.whites) {
     w.age++;
     w.a += 0.006;
     drift(w);
+    if ((w.ix || w.iy) && !w.cb) {
+      const slow = Math.min(1, K.bmVmax / Math.hypot(w.ix, w.iy)) * K.bmDrag;
+      w.ix *= slow;
+      w.iy *= slow;
+      w.x += w.ix;
+      w.y += w.iy;
+      keepInField(w, 1);
+    }
     const re = whiteHoleRadius(w);
     const out = Math.min(w.m, (w.m0 / w.life) * settings.whPour * (1 + 0.4 * Math.sin(w.age * 0.07)));
 

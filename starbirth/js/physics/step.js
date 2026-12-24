@@ -4,8 +4,9 @@
 import { K, choosePhysics } from '../constants.js';
 import { gas, scaleBy, sumOf } from '../grid.js';
 import { ageHoles, feedHoles, spawnHole, stepQuasars } from './black-holes.js';
+import { stepPairs } from './pairs.js';
 import { coolAndSpread, densityScale, moveGas, pushGas, updateHeatPressure } from './gas.js';
-import { stepHolePairs, stepRipples } from './hole-pairs.js';
+import { moveHoles, stepHolePairs, stepRipples } from './hole-pairs.js';
 import { stepJets } from './jets.js';
 import { stepMagnetars, stepPulsars } from './pulsars.js';
 import { stepNebulae, stepWhiteDwarfs } from './remnants.js';
@@ -47,6 +48,8 @@ function stepObjects() {
     (world.holes.length > 1 || world.whites.length || world.holes.some((b) => b.ix || b.iy))
   ) {
     stepHolePairs();
+  } else if (world.holes.length) {
+    moveHoles();
   }
   if (world.ripples.length) {
     stepRipples();
@@ -58,6 +61,7 @@ function stepObjects() {
   if (world.whites.length) {
     stepWhiteHoles();
   }
+  stepPairs();
   if (world.pulsars.length) {
     stepPulsars();
   }

@@ -91,6 +91,12 @@ $('bhSl').innerHTML = sliderHTML(['bhLife', 'rogue']);
 const objectHTML = ([k, note, sl = [], kids = []]) =>
   `<div class="obj" data-ck="${k}">${toggleHTML([k])}${note ? `<p class="note sub">${note}</p>` : ''}${sl.length || kids.length ? `<div class="kids">${sliderHTML(sl)}${kids.map(objectHTML).join('')}</div>` : ''}</div>`;
 
+$('starSl').innerHTML += objectHTML([
+  'starMerge',
+  'Two stars that nearly touch sometimes spiral into one heavier, hotter, bluer star.',
+  ['smChance'],
+]);
+
 $('bhObj').innerHTML = [
   ['bhSpont', 'The densest knots of gas sometimes collapse into a hole.', ['bhChance']],
   [
@@ -109,19 +115,33 @@ $('bhObj').innerHTML = [
 
 $('exObj').innerHTML = [
   [
+    'pushAll',
+    'Explosions, beams, jets and ripples push stars and other objects, not just gas. Light things move the most.',
+  ],
+  [
     'pulsars',
     'Some massive stars leave one when they go nova; its sweeping beams heat the gas.',
     ['pulChance'],
     [
-      ['magnetars', 'Throw sudden flares instead of sweeping beams.', ['magChance']],
+      [
+        'magnetars',
+        'Throw sudden flares instead of sweeping beams. Their field lines wind up tight just before one.',
+        ['magChance'],
+      ],
       ['bhPulsar', 'Pulsars spiral in and are torn apart in a kilonova.'],
       ['whPulsar', 'White holes push pulsars away and spin them back up.'],
+      [
+        'nsMerge',
+        'Two that meet may spiral together into a kilonova. Otherwise they fly past each other.',
+        ['nsChance', 'nsHole'],
+      ],
     ],
   ],
   [
     'whites',
     'Can form when a black hole dies, pouring its mass back out until empty.',
     ['whChance', 'whPour'],
+    [['whRepel', 'They spread out, and gas squeezed between them can light new stars.']],
   ],
 ]
   .map(objectHTML)
@@ -146,6 +166,20 @@ $('remObj').innerHTML = [
       [
         'wdEat',
         'Black holes pull in nearby white dwarfs and swallow them, along with any supernova they were building toward.',
+      ],
+      ['wdMerge', 'Two that meet circle each other, then go off together as a supernova.'],
+      [
+        'wdPulsar',
+        'A white dwarf that strays close is shredded into a hot spiral, and the pulsar spins back up.',
+      ],
+      [
+        'wdSteal',
+        'A white dwarf captures a passing star and feeds on it. The star shrinks and reddens, and the dwarf flares up each time the stolen gas ignites.',
+        ['stealChance'],
+      ],
+      [
+        'pnSeam',
+        'Shells flatten where they meet instead of passing through, and most of their new stars form there.',
       ],
     ],
   ],
@@ -226,6 +260,10 @@ const ENABLED_WHEN = {
   qFeed: () => settings.quasars,
   pulChance: () => settings.pulsars,
   magChance: () => settings.pulsars && settings.magnetars,
+  smChance: () => settings.starMerge,
+  stealChance: () => settings.planetary && settings.wdSteal,
+  nsChance: () => settings.pulsars && settings.nsMerge,
+  nsHole: () => settings.pulsars && settings.nsMerge,
   whChance: () => settings.whites,
   whPour: () => settings.whites,
   pnChance: () => settings.planetary,

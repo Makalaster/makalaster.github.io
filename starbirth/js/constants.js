@@ -331,6 +331,8 @@ export const K = {
   magR: 8,
   /** Flare heat */
   magHeat: 400,
+  /** How long before a flare its field lines start to tighten, in ticks */
+  magWarn: 100,
   /** Reach of a black hole's pull on them */
   bpReach: 80,
   /** Strength of that pull */
@@ -455,6 +457,78 @@ export const K = {
   bbF1: 2400,
   /** Tick when the Big Bang rules end */
   bbEnd: 2400,
+
+  // ---- Objects acting on each other ----
+  /** Hole mass at which a push moves it half as much */
+  pushHoleM: 15,
+  /** Top speed a push can give, in cells per tick */
+  pushVmax: 0.6,
+  /** Half the width of a beam, for pushing objects */
+  beamHalfWidth: 1.5,
+  /** Push of a magnetar flare on objects */
+  magPush: 0.15,
+  /** Distance at which white holes push each other away */
+  wwReach: 45,
+  /** Strength of that push */
+  wwPush: 0.06,
+  /** Push of a white hole's outflow on white dwarfs */
+  wdPush: 0.008,
+  /** Distance at which neutron stars attract each other */
+  nsReach: 70,
+  /** Strength of that attraction */
+  nsG: 0.07,
+  /** Distance at which two neutron stars lock into a pair */
+  nsLock: 10,
+  /** How long they circle before merging, in ticks */
+  nsTurns: 600,
+  /** Mass of the black hole they may leave */
+  nsHoleM: 12,
+  /** Distance at which two white dwarfs pair up */
+  wdLock: 4,
+  /** How long they circle, in ticks */
+  wdTurns: 480,
+  /** Distance at which a white dwarf and a neutron star pair up */
+  wnLock: 9,
+  /** How long they circle, in ticks */
+  wnTurns: 540,
+  /** Heat of the gas torn off the dwarf */
+  wnHeat: 1.2,
+  /** Least ticks between new pairs with a white dwarf */
+  wdPairGap: 1200,
+  /** Turning speed of a pair at nsLock cells apart */
+  pairSpin: 0.03,
+  /** Heat building up between a pair */
+  pairHeat: 3,
+  /** Ticks between chances for stars to merge or a dwarf to capture one */
+  meetEvery: 120,
+  /** Distance at which two stars can merge */
+  smLock: 1.6,
+  /** Least combined mass of a pair that merges */
+  smMass: 0.9,
+  /** How long they circle, in ticks */
+  smTurns: 300,
+  /** Heat of the merger */
+  smHeat: 250,
+  /** Distance at which a white dwarf can capture a star */
+  stealLock: 4,
+  /** Most white dwarfs feeding at once */
+  stealMax: 4,
+  /** How long one feeds, in ticks */
+  stealTurns: 1800,
+  /** Distance it keeps from the star */
+  stealOrbit: 3.5,
+  /** How fast they turn */
+  stealSpin: 0.03,
+  /** Share of the star's gas taken each tick */
+  stealRate: 0.0006,
+  /** Ticks between outbursts */
+  stealBurst: 360,
+  /** Heat of an outburst */
+  stealHeat: 300,
+  /** Reach of an outburst's push */
+  stealR: 8,
+  /** Distance at which a hole breaks up a pair */
+  pairBreak: 24,
 
   // ---- Paint tools ----
   /** Heat painted */

@@ -70,6 +70,14 @@ export function randomize() {
     'pnFeed',
     'pnWhite',
     'wdEat',
+    'pushAll',
+    'whRepel',
+    'nsMerge',
+    'wdMerge',
+    'wdPulsar',
+    'starMerge',
+    'wdSteal',
+    'pnSeam',
   ]) {
     settings[k] = ch(0.75);
   }
@@ -78,6 +86,10 @@ export function randomize() {
   put('jetChance', L(0.12, 3));
   put('qFeed', L(20, 3));
   put('magChance', U(0.1, 0.6));
+  put('smChance', U(0.1, 0.8));
+  put('stealChance', U(0.1, 0.8));
+  put('nsChance', U(0.1, 0.8));
+  put('nsHole', U(0, 0.7));
   if ($('randCol').checked) {
     const n = Object.keys(PALETTES);
     if (ch(0.4)) {

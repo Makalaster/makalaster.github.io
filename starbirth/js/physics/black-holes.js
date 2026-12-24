@@ -18,6 +18,7 @@ import {
   vy,
   wrapXY,
 } from '../grid.js';
+import { pushFromBeams, pushFromBlast } from './encounters.js';
 import { settings } from '../settings.js';
 import { gasOf, world } from '../world.js';
 
@@ -69,6 +70,7 @@ export function holeBurst(b) {
   splat(gas, b.x, b.y, R * 0.3, e);
   splat(heat, b.x, b.y, R * 0.45, e * K.bhBurstHeat);
   blast(b.x, b.y, R * 1.7, R * R, K.bhBurstPush, 3);
+  pushFromBlast(b.x, b.y, R * 1.7, K.bhBurstPush);
   world.flashes.push({ x: b.x, y: b.y, t: 0, r: R * 1.6, big: 1 });
 }
 
@@ -141,6 +143,8 @@ export function ageHoles() {
           m0: b.m,
           vx: b.vx,
           vy: b.vy,
+          ix: 0,
+          iy: 0,
           age: 0,
           a: Math.random() * 6.283,
           life: K.whLife * (0.9 + 0.2 * Math.random()) * (1 + Math.sqrt(b.m) / 40),
@@ -170,6 +174,7 @@ export function stepQuasars() {
     if (!on) {
       continue;
     }
+    pushFromBeams(b, Math.cos(b.qa), Math.sin(b.qa), holeRadius(b) + 2, K.qL, K.qPush * on);
     for (let side = 0; side < 2; side++) {
       const a = b.qa + side * Math.PI;
       const c = Math.cos(a);

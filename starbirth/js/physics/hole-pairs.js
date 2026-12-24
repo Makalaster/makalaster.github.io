@@ -4,6 +4,7 @@
 import { K } from '../constants.js';
 import { H, W, cellAt, heat, keepInField, shortest, splat, vx, vy, wrapXY } from '../grid.js';
 import { holeBurst, holeRadius } from './black-holes.js';
+import { pushFromRing } from './encounters.js';
 import { whiteHoleRadius } from './white-holes.js';
 import { world } from '../world.js';
 
@@ -60,11 +61,13 @@ export function stepHolePairs() {
   if (world.holes.some((b) => b.gone)) {
     world.holes = world.holes.filter((b) => !b.gone);
   }
+  moveHoles();
+}
+
+/** Move holes by the speed that pulls and pushes have given them, which slowly dies away. */
+export function moveHoles() {
   for (const b of world.holes) {
-    if (b.into || b.cw) {
-      continue;
-    }
-    if (!b.ix && !b.iy) {
+    if (b.into || b.cw || (!b.ix && !b.iy)) {
       continue;
     }
     b.ix *= K.bmDrag;
@@ -170,7 +173,7 @@ function stepCollisions() {
     w.x = b.cmx - c * (1 - q);
     w.y = b.cmy - sn * (1 - q);
     b.ix = b.iy = 0;
-    w.vx = w.vy = 0;
+    w.vx = w.vy = w.ix = w.iy = 0;
     wrapXY(b);
     wrapXY(w);
     splat(heat, b.cmx, b.cmy, 2 + 3 * k, K.csHeat * k * k * (b.cs ?? 1));
@@ -384,6 +387,7 @@ export function stepRipples() {
       continue;
     }
     const a = w.amp * fade;
+    pushFromRing(w.x, w.y, w.r, a);
     const n = Math.ceil(6.283 * w.r);
     for (let k = 0; k < n; k++) {
       const t = (k / n) * 6.283;

@@ -27,6 +27,7 @@ import { onNebulaRim, shedNebula } from './remnants.js';
 import { swirlActive } from './vortex.js';
 import { whiteHoleActsOnStar } from './white-holes.js';
 import { seededRandom } from '../random.js';
+import { pushFromBlast } from './encounters.js';
 import { settings } from '../settings.js';
 import { gasOf, world } from '../world.js';
 
@@ -75,7 +76,7 @@ function randomMassWithin(lo, hi) {
 const CLASS_LIFETIME = [0.15, 0.3, 1.5, 0.6, 0.5, 0.45, 1];
 
 /** Lifetime of a new star, in ticks. The wide spread keeps stars born together from dying together. */
-function starLifetime(m) {
+export function starLifetime(m) {
   let i = 6;
   for (let k = 0; k < STAR_CLASSES.length; k++) {
     if (m >= STAR_CLASSES[k].min) {
@@ -89,7 +90,7 @@ function starLifetime(m) {
 }
 
 /** Surface temperature for a star's mass, in kelvin. */
-function starTemperature(m) {
+export function starTemperature(m) {
   return Math.min(42000, Math.max(2600, 5800 * Math.pow(m, 0.55)));
 }
 
@@ -162,7 +163,10 @@ export function stepStars() {
       whiteHoleActsOnStar(s);
       keepInField(s);
     }
-    moveStar(s);
+    // A pair moves together (see pairs.js)
+    if (!s.pair) {
+      moveStar(s);
+    }
 
     // Hotter stars shine far brighter
     const t = s.T / 5800;
@@ -243,5 +247,7 @@ function nova(s) {
   ) {
     leaveNeutronStar(s);
   }
-  blast(s.x, s.y, r * 2.2, r * r * 1.3, Math.min(1, e * K.novaPush * 4), 2.5);
+  const push = Math.min(1, e * K.novaPush * 4);
+  blast(s.x, s.y, r * 2.2, r * r * 1.3, push, 2.5);
+  pushFromBlast(s.x, s.y, r * 2.2, push);
 }

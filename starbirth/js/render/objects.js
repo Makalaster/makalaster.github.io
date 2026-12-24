@@ -4,7 +4,7 @@
 import { K } from '../constants.js';
 import { H, W, shortest } from '../grid.js';
 import { shellRadius } from '../physics/remnants.js';
-import { ctx, drawWrapped } from './canvas.js';
+import { ctx, drawWrapped, fillCircle } from './canvas.js';
 import { settings } from '../settings.js';
 import { world } from '../world.js';
 
@@ -183,6 +183,14 @@ export function drawObjects(sx, sy) {
     ctx.fill();
   }
   ctx.lineWidth = Math.max(1, sx * 0.45);
+
+  // Jets, beams and magnetars are light, so they add to what is behind them
+  ctx.globalCompositeOperation = 'lighter';
+  for (const p of world.pairs) {
+    if (p.kind === 'steal') {
+      drawStream(p, sx, sy);
+    }
+  }
   for (const j of world.jets) {
     const p = 1 - j.age / j.life;
     ctx.strokeStyle = `rgba(255,230,190,${(0.55 * p).toFixed(3)})`;
@@ -209,31 +217,93 @@ export function drawObjects(sx, sy) {
           ctx.beginPath();
           ctx.moveTo(bx * sx, by * sy);
           ctx.lineTo(ex, ey);
-
-          // Quasar jets
           ctx.stroke();
         }
       });
     }
   }
   for (const g of world.magnetars) {
-    drawWrapped(g.x, g.y, K.magR * 2, (x, y) => {
-      const pw = Math.max(0, 1 - g.age / g.life);
-      const f = Math.max(0, g.flare || 0);
-      const r = sx * (1.6 + 6 * f);
-      const c = ctx.createRadialGradient(x * sx, y * sy, 0, x * sx, y * sy, r * 2.5);
-      c.addColorStop(0, `rgba(255,235,255,${0.7 + 0.3 * f})`);
-      c.addColorStop(0.35, `rgba(255,90,220,${0.35 * pw + 0.6 * f})`);
-      c.addColorStop(1, 'rgba(255,60,200,0)');
-      ctx.fillStyle = c;
-      ctx.beginPath();
-      ctx.arc(x * sx, y * sy, r * 2.5, 0, 6.283);
-
-      // Magnetars
-      ctx.fill();
-    });
+    drawWrapped(g.x, g.y, K.magR * 2.5, (x, y) => drawMagnetar(g, x * sx, y * sy, sx));
   }
   ctx.globalCompositeOperation = 'source-over';
+}
+
+/** Gas streaming from a star onto a white dwarf. The disk around the dwarf fills up until it flares. */
+function drawStream(p, sx, sy) {
+  const x = p.a.x * sx;
+  const y = p.a.y * sy;
+  const dx = shortest(p.b.x - p.a.x, W) * sx;
+  const dy = shortest(p.b.y - p.a.y, H) * sy;
+  const bend = 0.35 * p.dir;
+  const fill = p.fill || 0;
+  ctx.strokeStyle = 'rgba(255,190,130,.75)';
+  ctx.lineWidth = Math.max(1, sx * 0.35);
+  ctx.beginPath();
+  ctx.moveTo(x + dx, y + dy);
+  ctx.quadraticCurveTo(x + dx / 2 + dy * bend, y + dy / 2 - dx * bend, x, y);
+  ctx.stroke();
+  ctx.fillStyle = `rgba(255,205,150,${0.25 + 0.5 * fill})`;
+  fillCircle(x, y, sx * (0.6 + 0.9 * fill));
+}
+
+/**
+ * Trace the looping field lines around a magnetar, like iron filings around a bar magnet. `size` is how far the
+ * widest loops reach and `twist` how tightly they are wound, in radians at the outer edge.
+ */
+function traceFieldLines(x, y, axis, size, twist) {
+  ctx.beginPath();
+  for (const share of [1, 0.66, 0.38]) {
+    for (const side of [-1, 1]) {
+      for (let k = 0; k <= 24; k++) {
+        const angle = (k / 24) * Math.PI;
+        const reach = Math.sin(angle) ** 2 * share;
+        const a = axis + side * angle + twist * reach;
+        const px = x + Math.cos(a) * reach * size;
+        const py = y + Math.sin(a) * reach * size;
+        if (k) {
+          ctx.lineTo(px, py);
+        } else {
+          ctx.moveTo(px, py);
+        }
+      }
+    }
+  }
+}
+
+/**
+ * Draw a magnetar. Its field lines normally reach as far as a flare will. Before a flare they wind up, tighten and
+ * brighten; when it fires they snap outward, then grow back.
+ */
+function drawMagnetar(g, x, y, sx) {
+  const power = Math.max(0, 1 - g.age / g.life);
+  const flare = Math.max(0, g.flare || 0);
+  const strain = Math.max(0, Math.min(1, 1 - (g.next - g.age) / K.magWarn)) ** 2;
+  const grown = Math.min(1, (g.age - (g.last ?? -60)) / 60);
+  const full = K.magR * sx;
+  const axis = g.a ?? 0;
+
+  // Core and glow
+  const r = sx * (1.6 + 6 * flare) * 2.5;
+  const c = ctx.createRadialGradient(x, y, 0, x, y, r);
+  c.addColorStop(0, `rgba(255,235,255,${0.7 + 0.3 * flare})`);
+  c.addColorStop(0.35, `rgba(255,90,220,${0.35 * power + 0.3 * strain + 0.6 * flare})`);
+  c.addColorStop(1, 'rgba(255,60,200,0)');
+  ctx.fillStyle = c;
+  fillCircle(x, y, r);
+
+  // Field lines
+  ctx.lineWidth = Math.max(1, sx * (0.28 + 0.3 * strain));
+  ctx.strokeStyle = `rgba(235,215,255,${(0.25 + 0.4 * power + 0.35 * strain) * grown})`;
+  traceFieldLines(x, y, axis, full * (0.4 + 0.6 * grown) * (1 - 0.5 * strain), 2.4 * strain);
+  ctx.stroke();
+
+  // The old lines flying off
+  if (flare > 0) {
+    ctx.lineWidth = Math.max(1, sx * 0.6 * flare);
+    ctx.strokeStyle = `rgba(255,240,255,${0.9 * flare})`;
+    traceFieldLines(x, y, axis, full * (0.5 + 2 * (1 - flare)), 2.4 * flare);
+    ctx.stroke();
+  }
 }
 
 /** Draw pulsars and their beams, with a flash as each beam sweeps past. */

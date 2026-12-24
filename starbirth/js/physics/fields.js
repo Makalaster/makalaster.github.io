@@ -7,6 +7,8 @@ import { H, N, W, blur, gas, heat, sampleField, scratchA, scratchB, setGridSize,
 import { addStar, randomStarMass } from './stars.js';
 import { buildCenter } from './vortex.js';
 import { fineGrain, layeredNoise, reseed, seededRandom } from '../random.js';
+import { resetEncounters } from './encounters.js';
+import { resetPairs } from './pairs.js';
 import { recountMass, resetWorld, world } from '../world.js';
 
 /** Empty the field and forget every object and counter. */
@@ -177,6 +179,8 @@ export function generate(g) {
   world.bigBang = g === 'bang';
   world.untouched = g === 'flat';
   reseed();
+  resetEncounters();
+  resetPairs();
   clearAll();
   generators[g]();
   recountMass();
@@ -193,6 +197,8 @@ export function regrid(nw, nh) {
   if (nw === W && nh === H) {
     return;
   }
+  resetEncounters();
+  resetPairs();
   const ow = W;
   const oh = H;
   const og = gas;

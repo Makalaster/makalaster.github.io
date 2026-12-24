@@ -2,8 +2,9 @@
  * Neutron stars left by some novas: pulsars with sweeping beams, and magnetars with sudden flares.
  */
 import { K } from '../constants.js';
-import { H, W, cellAt, heat, shortest, shove, splat, vx, vy } from '../grid.js';
+import { H, W, cellAt, heat, shortest, splat, vx, vy } from '../grid.js';
 import { drift, holeRadius } from './black-holes.js';
+import { kilonova, pushFromBeams, pushFromBlast } from './encounters.js';
 import { settings } from '../settings.js';
 import { world } from '../world.js';
 
@@ -26,6 +27,7 @@ export function stepPulsars() {
     if (pw <= 0 || p.w < K.pulWmin) {
       continue;
     }
+    pushFromBeams(p, Math.cos(p.a), Math.sin(p.a), 2, L, K.pulPush * pw);
     for (let side = 0; side < 2; side++) {
       const ang = p.a + side * Math.PI;
       const cxd = Math.cos(ang);
@@ -51,13 +53,18 @@ export function stepPulsars() {
  * spin it back up. Returns false if it was destroyed.
  */
 function moveCompact(o, isPulsar) {
+  // A pair moves together (see pairs.js)
+  if (o.pair) {
+    return true;
+  }
   if (settings.bhPulsar) {
     for (const b of world.holes) {
       const dx = shortest(b.x - o.x, W);
       const dy = shortest(b.y - o.y, H);
       const d = Math.hypot(dx, dy) || 1e-6;
       if (d < holeRadius(b) * 2 + 3) {
-        kilonova(o, b);
+        kilonova(o.x, o.y);
+        b.feed += 2;
         return false;
       }
       if (d < K.bpReach) {
@@ -118,23 +125,14 @@ function moveCompact(o, isPulsar) {
   return true;
 }
 
-/** A black hole tears a pulsar or magnetar apart. */
-function kilonova(o, b) {
-  world.kilonovas++;
-  const x = o.x;
-  const y = o.y;
-  splat(heat, x, y, K.knR, K.knHeat);
-  shove(x, y, K.knR * 2, 0.25);
-  world.ripples.push({ x, y, r: 2, amp: K.bmWave * 1.5, max: K.bmWaveR });
-  world.flashes.push({ x, y, t: 0, r: 16, big: 1, kn: 1 });
-  b.feed += 2;
-}
-
 /** Age every magnetar and set off its sudden flares. */
 export function stepMagnetars() {
   const keep = [];
   for (const g of world.magnetars) {
     g.age++;
+
+    // Its field turns slowly. It starts at an angle picked from where it was born
+    g.a = (g.a ?? g.x * 7 + g.y * 3) + 0.006;
     if (!moveCompact(g, false)) {
       continue;
     }
@@ -147,7 +145,9 @@ export function stepMagnetars() {
     if (g.age >= g.next) {
       g.next = g.age + 120 + Math.random() * 360;
       g.flare = 1;
+      g.last = g.age;
       splat(heat, g.x, g.y, K.magR, K.magHeat * pw);
+      pushFromBlast(g.x, g.y, K.magR * 2, K.magPush * pw);
       world.flashes.push({ x: g.x, y: g.y, t: 0, r: K.magR * 1.6, mag: 1 });
     }
     if (g.flare > 0) {

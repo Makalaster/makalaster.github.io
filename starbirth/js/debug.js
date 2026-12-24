@@ -19,7 +19,7 @@ function addHole(x, y, m = K.bhM0) {
 
 /** Create a white hole. */
 function addWhite(x, y, m) {
-  world.whites.push({ x, y, m, m0: m, vx: 0, vy: 0, age: 0, a: 0, life: K.whLife });
+  world.whites.push({ x, y, m, m0: m, vx: 0, vy: 0, age: 0, a: 0, life: K.whLife, ix: 0, iy: 0 });
   world.totalMass += m;
 }
 

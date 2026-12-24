@@ -2,9 +2,23 @@
  * What medium stars leave behind: planetary nebulae and white dwarfs.
  */
 import { K } from '../constants.js';
-import { H, W, cellAt, dropGas, gas, heat, sampleField, shortest, shove, splat, vx, vy } from '../grid.js';
+import {
+  H,
+  W,
+  cellAt,
+  dropGas,
+  gas,
+  heat,
+  sampleField,
+  keepInField,
+  shortest,
+  splat,
+  vx,
+  vy,
+} from '../grid.js';
 import { drift, holeRadius } from './black-holes.js';
 import { addStar, randomStarMass } from './stars.js';
+import { pushFromRing, supernova } from './encounters.js';
 import { settings } from '../settings.js';
 import { gasOf, world } from '../world.js';
 
@@ -52,11 +66,37 @@ function initShell(n) {
   n.torn = new Array(K.pnS).fill(null);
 }
 
-/** Let holes stretch, flatten or tear a shell. */
+/**
+ * Shells that press against this one. Two overlapping circles cross along a straight line; each entry gives the
+ * direction of that line and how far it is from this shell's center. Neither shell can grow past it.
+ */
+function touchingShells(n, r) {
+  const walls = [];
+  for (const o of world.nebulae) {
+    if (o === n || o.t >= o.life) {
+      continue;
+    }
+    const dx = shortest(o.x - n.x, W);
+    const dy = shortest(o.y - n.y, H);
+    const d = Math.hypot(dx, dy);
+    const ro = shellRadius(o);
+
+    // Too far apart to touch, or one started inside the other
+    if (d > r + ro || d < Math.max(r, ro) * 0.7) {
+      continue;
+    }
+    walls.push({ ux: dx / d, uy: dy / d, at: (d * d + r * r - ro * ro) / (2 * d) });
+  }
+  return walls;
+}
+
+/** Let holes and other shells stretch, flatten or tear a shell. */
 function shapeShell(n, p) {
   const S = K.pnS;
   const base = shellRadius(n);
   const db = base - n.rp;
+  const walls = settings.pnSeam ? touchingShells(n, base) : [];
+  n.seam = [];
   for (let q = 0; q < S; q++) {
     n.rs[q] += db;
     if (n.torn[q] && n.torn[q].gone) {
@@ -108,6 +148,13 @@ function shapeShell(n, p) {
         n.rs[q] -= ((K.pnWhiteG * Math.sqrt(Math.max(1, w.m0 || w.m))) / (d + 6)) * toward * p;
       }
     }
+    for (const wall of walls) {
+      const facing = ux * wall.ux + uy * wall.uy;
+      if (facing > 0.05 && n.rs[q] * facing > wall.at) {
+        n.rs[q] = wall.at / facing;
+        n.seam.push(q);
+      }
+    }
     n.rs[q] = Math.max(base * 0.3, n.rs[q]);
   }
 }
@@ -129,8 +176,18 @@ export function stepNebulae() {
       continue;
     }
     const p = 1 - n.t / n.life;
+
+    // Pushed along by blasts and beams
+    if (n.vx || n.vy) {
+      n.vx *= 0.98;
+      n.vy *= 0.98;
+      n.x += n.vx;
+      n.y += n.vy;
+      keepInField(n);
+    }
     shapeShell(n, p);
     const base = shellRadius(n);
+    pushFromRing(n.x, n.y, base, K.pnPush * p);
     const M = Math.max(12, Math.ceil(6.2832 * base));
     let amb = 0;
     let na = 0;
@@ -191,6 +248,12 @@ export function stepNebulae() {
       while (n.torn[Math.min(K.pnS - 1, ((a / 6.2832) * K.pnS) | 0)] && tries++ < 8) {
         a = Math.random() * 6.2832;
       }
+
+      // Gas is squeezed hardest where two shells meet, so most stars form there
+      if (n.seam.length && Math.random() < 0.7) {
+        a = ((n.seam[(Math.random() * n.seam.length) | 0] + Math.random()) / K.pnS) * 6.2832;
+        world.seamBorn++;
+      }
       const r = shellRadiusAt(n, a);
       const m = randomStarMass();
       const x = n.x + Math.cos(a) * (r + 0.5);
@@ -227,6 +290,12 @@ export function stepWhiteDwarfs() {
   const keep = [];
   for (const d of world.whiteDwarfs) {
     d.age++;
+
+    // A pair moves together (see pairs.js)
+    if (d.pair) {
+      keep.push(d);
+      continue;
+    }
     const u = sampleField(vx, d.x, d.y);
     const v = sampleField(vy, d.x, d.y);
     d.vx = d.vx * 0.99 + u * 0.01;
@@ -286,17 +355,8 @@ export function stepWhiteDwarfs() {
       world.tick - world.lastWdSN > K.wdGap &&
       Math.random() < 0.01 * settings.wdChance
     ) {
-      world.wdSNs++;
-
       // Supernovae stay rare: at most one every few seconds
-      world.lastWdSN = world.tick;
-      splat(heat, d.x, d.y, K.wdR * 0.5, K.wdHeat);
-
-      // A white-dwarf supernova: blows itself apart
-      splat(gas, d.x, d.y, 4, d.m);
-      shove(d.x, d.y, K.wdR, 0.35);
-      world.flashes.push({ x: d.x, y: d.y, t: 0, r: K.wdR, big: 1 });
-      world.ripples.push({ x: d.x, y: d.y, r: 2, amp: K.bmWave, max: K.bmWaveR * 0.8 });
+      supernova(d.x, d.y, d.m);
       continue;
     }
     keep.push(d);

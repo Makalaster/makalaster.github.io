@@ -5,6 +5,7 @@
 import { K } from '../constants.js';
 import { cellAt, dropGas, gas, heat, vx, vy } from '../grid.js';
 import { addStar, randomStarMass } from './stars.js';
+import { pushFromBeams } from './encounters.js';
 import { settings } from '../settings.js';
 import { world } from '../world.js';
 
@@ -40,6 +41,7 @@ export function stepJets() {
       continue;
     }
     const p = 1 - j.age / j.life;
+    pushFromBeams(j.s, Math.cos(j.a), Math.sin(j.a), 1.5, jetHead(j, 0)[2] - 1, K.jetPush * p);
     for (let side = 0; side < 2; side++) {
       const [hx, hy, h] = jetHead(j, side);
       const a = j.a + side * Math.PI;
