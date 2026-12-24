@@ -175,6 +175,7 @@ export function stretch(f) {
 /** Start a new field by name (see generators). */
 export function generate(g) {
   world.bigBang = g === 'bang';
+  world.untouched = g === 'flat';
   reseed();
   clearAll();
   generators[g]();

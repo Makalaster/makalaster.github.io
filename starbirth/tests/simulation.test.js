@@ -3,6 +3,7 @@ import { beforeEach, test } from 'node:test';
 import { gas, heat, sumOf, vx } from '../js/grid.js';
 import { newHole } from '../js/physics/black-holes.js';
 import { generate, regrid } from '../js/physics/fields.js';
+import { addStar } from '../js/physics/stars.js';
 import { step } from '../js/physics/step.js';
 import { DEFAULTS, loadSettings, settings } from '../js/settings.js';
 import { holeMass, recountMass, starGasTotal, world } from '../js/world.js';
@@ -64,6 +65,23 @@ test('a nebula forms stars, and flat gas stays calm', () => {
   assert.ok(world.stars.length > 100, `${world.stars.length} stars`);
   run({}, 'flat', 900);
   assert.equal(world.stars.length, 0);
+});
+
+for (const waves of [false, true]) {
+  test(`a reset field stays calm until something touches it (waves ${waves})`, () => {
+    run({ waves }, 'flat', 7200);
+    assert.equal(world.stars.length, 0);
+    assert.ok(Math.max(...gas) - Math.min(...gas) < 0.001, 'gas is still even');
+  });
+}
+
+test('with drifting waves, one star sets a reset field going', () => {
+  run({ waves: true }, 'flat', 600);
+  addStar(100, 100, 5);
+  for (let i = 0; i < 3600; i++) {
+    step();
+  }
+  assert.ok(world.stars.length > 50, `${world.stars.length} stars`);
 });
 
 for (const waves of [false, true]) {

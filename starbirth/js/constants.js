@@ -518,7 +518,8 @@ const WAVE_PHYSICS = {
   lpow: 2.484,
   tform: 0.17883,
   rate: 0.02,
-  thr: 0.4,
+  // Must stay above GAS_MEAN, or a freshly reset field would light up all by itself.
+  thr: 0.43,
   ins: 8,
   hadv: 0.1036,
   lifeM: 2062.5,

@@ -64,6 +64,12 @@ export const world = {
   /** The web pattern worked into a Big Bang as it cools, one value per cell. */
   bangPattern: null,
 
+  /**
+   * Is this a reset field that nothing has touched yet? Gravity waits until something does; otherwise it would
+   * slowly grow tiny rounding differences in the flat gas into clumps.
+   */
+  untouched: false,
+
   // Counts for the stats panel.
   mergers: 0,
   clashes: 0,

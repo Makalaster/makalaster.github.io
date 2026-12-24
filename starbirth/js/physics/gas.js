@@ -356,12 +356,17 @@ export function pushGas(vortex, ir) {
     gravityClock -= 1;
   }
 
+  // A reset field stays calm until it is painted on, a vortex stirs it, or an object appears.
+  if (world.untouched && (vortex.on || world.stars.length || world.holes.length || world.whites.length)) {
+    world.untouched = false;
+  }
+
   // Big Bang: pressure and gravity fade in smoothly.
   const pressIn = world.bigBang ? smooth(0, K.bbP1, world.tick) : 1;
   const gravIn = world.bigBang ? smooth(K.bbG0, K.bbG1, world.tick) : 1;
   applyForces(
     ir,
-    pulls ? ((settings.gravity * K.G) / settings.gfreq) * gravIn : 0,
+    pulls && !world.untouched ? ((settings.gravity * K.G) / settings.gfreq) * gravIn : 0,
     K.PV * pressIn,
     K.PH * pressIn,
     K.damp,

@@ -163,6 +163,7 @@ export function applyTool(f = 1) {
     lastPoint = null;
     return;
   }
+  world.untouched = false;
   const r = settings.brush;
   const a = lastPoint || pointer;
   const dx = pointer.x - a.x;
