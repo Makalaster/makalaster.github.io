@@ -24,10 +24,18 @@
     </header>
 
     <main>
-      <section>
+      <section id="field">
         <div id="stage">
           <canvas id="cv"></canvas>
-          <div id="stats"></div>
+          <div id="stats">
+            <button id="statsFold" aria-controls="statsBody" title="Fold or open the stats">
+              <span>Stars</span><span id="statsCount">0</span>
+              <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true">
+                <path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" />
+              </svg>
+            </button>
+            <div id="statsBody"></div>
+          </div>
           <div id="hint">Space pauses · 1–4 tools · X add/remove · F full screen</div>
           <button id="fsB" class="fsbtn" aria-label="Full screen" title="Full screen (F)">
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
@@ -277,6 +285,7 @@
             <div class="btns"><button id="forgetP">Forget saved settings</button></div>
             <p class="note" id="rememberInfo"></p>
           </div>
+          <p class="note" id="version"></p>
         </section>
       </aside>
     </main>

@@ -40,7 +40,7 @@ as it heats.
   and set how long holes
   live. A dying hole flickers and shrinks, then bursts, throwing all its mass
   back out as a hot shell that slams into the gas around it.
-- **Look:** stats, star glow, vortex vectors, quad tree and contour overlays;
+- **Look:** stats (tap the panel's header to fold it down to the star count), star glow, vortex vectors, quad tree and contour overlays;
   gas opacity; color pickers and palettes; and which controls the full-screen
   bar shows.
 - **Save:** copy your settings as text and paste them back later; restore
@@ -149,6 +149,9 @@ npm start       # serve it locally and open it
 npm run check   # formatting, lint and tests
 npm run format  # fix formatting
 ```
+
+The version number lives in `js/version.js` and `package.json`; `CHANGELOG.md` lists what each
+version changed.
 
 Add `?debug` to the address to get `window.starbirth` in the browser console, for stepping
 the simulation, placing objects and changing constants while it runs.

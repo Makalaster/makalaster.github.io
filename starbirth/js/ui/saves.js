@@ -8,6 +8,7 @@ import { syncUI } from './controls.js';
 import { $ } from './dom.js';
 import { readStored, readStoredJSON, removeStored, writeStored } from './storage.js';
 import { tool } from './tools.js';
+import { VERSION } from '../version.js';
 
 $('copyP').onclick = async (e) => {
   const t = JSON.stringify(settings);
@@ -107,7 +108,13 @@ $('remember').onchange = (e) => {
 $('forgetP').onclick = (e) => {
   const b = e.target;
   confirmTap(b, 'Forget saved settings', () => {
-    removeStored(SETTINGS_KEY, 'starbirth-lastsave', 'starbirth-tab', 'starbirth-fsmin');
+    removeStored(
+      SETTINGS_KEY,
+      'starbirth-lastsave',
+      'starbirth-tab',
+      'starbirth-fsmin',
+      'starbirth-statsmin',
+    );
     rememberedAt = null;
     lastLoaded = null;
     lastLoadedAt = null;
@@ -197,3 +204,5 @@ export function showRemember() {
 setInterval(saveRemembered, 1500);
 
 addEventListener('pagehide', saveRemembered);
+
+$('version').textContent = `Starbirth ${VERSION}`;

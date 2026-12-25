@@ -9,6 +9,7 @@ import { fieldCtx } from '../render/draw.js';
 import { settings } from '../settings.js';
 import { $ } from './dom.js';
 import { isFullscreen } from './fullscreen.js';
+import { readStored, writeStored } from './storage.js';
 import { holeMass, world } from '../world.js';
 
 /** Totals and counts for the stats panel. */
@@ -120,8 +121,20 @@ function diagnosticsHTML() {
   );
 }
 
-$('stats').addEventListener('pointerup', (e) => {
-  e.stopPropagation();
+/** Is the panel folded down to its header, which shows only the star count? */
+let folded = readStored('starbirth-statsmin') === '1';
+
+/** Fold the panel down to its header, or open it. The choice is remembered. */
+function foldStats(fold) {
+  folded = fold;
+  writeStored('starbirth-statsmin', fold ? '1' : '0');
+  updateStats();
+}
+
+$('statsFold').addEventListener('click', () => foldStats(!folded));
+
+// The body is rebuilt several times a second, too often for a click to land, so listen for the release instead
+$('statsBody').addEventListener('pointerup', () => {
   showDiagnostics = !showDiagnostics;
   updateStats();
 });
@@ -132,6 +145,12 @@ export function updateStats() {
   el.style.display = settings.showStats ? '' : 'none';
   if (!settings.showStats) {
     return;
+  }
+  el.classList.toggle('folded', folded);
+  $('statsFold').setAttribute('aria-expanded', String(!folded));
+  $('statsCount').textContent = world.stars.length;
+  if (folded) {
+    return; // nothing else shows, so skip the counting
   }
   const m = measure();
   const mx = Math.max(1, ...m.cnt);
@@ -158,8 +177,7 @@ export function updateStats() {
   ];
   const bar = (name, n, color) =>
     `<div class="cls"><span>${name}</span><i style="width:${(n / mx) * 100}%;background:${color}"></i><span>${n}</span></div>`;
-  el.innerHTML =
-    statRow('Stars', m.stars) +
+  $('statsBody').innerHTML =
     statRow('Star mass', m.starMass.toFixed(2)) +
     statRow('Gas mass', m.gasMass.toFixed(1)) +
     statRow('Mean temperature', m.temp.toFixed(2)) +
