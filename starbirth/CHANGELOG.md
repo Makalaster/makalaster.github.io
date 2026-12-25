@@ -4,6 +4,11 @@ Versions follow [semantic versioning](https://semver.org): the first number goes
 saved by older versions stop working, the second when something is added or changed, and the third
 for fixes alone.
 
+## 1.1.1 (2026-12-25)
+
+- Fixed the page breaking for returning visitors just after an update, when their browser mixed new
+  files with saved old ones.
+
 ## 1.1.0 (2026-12-25)
 
 - Shorter settings panels. Black holes, pulsars and the rest have their own Objects tab, and each

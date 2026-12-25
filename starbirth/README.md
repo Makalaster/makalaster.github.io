@@ -148,10 +148,12 @@ npm install     # once
 npm start       # serve it locally and open it
 npm run check   # formatting, lint and tests
 npm run format  # fix formatting
+npm run stamp   # after changing the version, or adding, moving or removing a module
 ```
 
 The version number lives in `js/version.js` and `package.json`; `CHANGELOG.md` lists what each
-version changed.
+version changed. `npm run stamp` puts the version in the address of every file the page loads, so
+browsers never mix a new version with files saved from an old one.
 
 Add `?debug` to the address to get `window.starbirth` in the browser console, for stepping
 the simulation, placing objects and changing constants while it runs.

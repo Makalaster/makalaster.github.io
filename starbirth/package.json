@@ -1,6 +1,6 @@
 {
   "name": "starbirth",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "A browser sandbox of self-propagating star formation",
   "license": "MIT",
   "private": true,
@@ -9,6 +9,7 @@
     "start": "npx --yes http-server . -c-1 -o",
     "test": "node --test tests/*.test.js",
     "lint": "eslint .",
+    "stamp": "node scripts/stamp.js",
     "format": "prettier --write .",
     "check": "prettier --check . && eslint . && npm test"
   },
