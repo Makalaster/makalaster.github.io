@@ -12,7 +12,6 @@ export const GAS_MEAN = 0.41;
 export const SLIDERS = {
   brush: { label: 'Brush size', min: 2, max: 20, step: 1, initial: 6 },
   gravity: { label: 'Gravity strength', min: 0, max: 3, step: 0.05, initial: 1 },
-  gfreq: { label: 'Gravity frequency', min: 0.1, max: 1, step: 0.05, initial: 1 },
   vortexG: { label: 'Center vortex', min: 0, max: 10, step: 0.01, initial: 0, curve: 'sq' },
   vortexS: { label: 'Star vortices', min: 0, max: 10, step: 0.01, initial: 0, curve: 'sq' },
   arms: { label: 'Spiral arms', min: 1, max: 8, step: 1, initial: 4 },
@@ -164,7 +163,6 @@ export const BAR_ITEMS = [
     Gas: [
       'tg:waves',
       'sl:gravity',
-      'sl:gfreq',
       'tg:thinG',
       'sl:vortexG',
       'sl:vortexS',

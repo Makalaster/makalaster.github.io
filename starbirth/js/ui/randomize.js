@@ -25,7 +25,6 @@ export function randomize() {
     settings[k] = +(Math.round(v / st) * st).toFixed(4);
   };
   put('gravity', L(1, 2));
-  put('gfreq', U(0.3, 1));
   put('vortexG', ch(0.45) ? U(0.3, 6) : 0);
   put('vortexS', ch(0.3) ? U(0.2, 4) : 0);
   put('arms', U(2, 6.4));

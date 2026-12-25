@@ -4,7 +4,7 @@
 import { BAR_ITEMS, BAR_PAGES, COLORS, PALETTES, SHORT_LABELS, SLIDERS, TOGGLES } from '../config.js';
 import { step } from '../physics/step.js';
 import { DEFAULTS, settings } from '../settings.js';
-import { formatValue, isCurved, usePalette } from './controls.js';
+import { CHEVRON, formatValue, isCurved, usePalette } from './controls.js';
 import { $ } from './dom.js';
 import { randomize } from './randomize.js';
 import { erase, paused, setErase, setPause, setTool, tool } from './tools.js';
@@ -23,30 +23,28 @@ const barLabel = ({ id, label }) => {
   return SHORT_LABELS[k] || (id.startsWith('sl:') ? SLIDERS[k].label : TOGGLES[k].label);
 };
 
-/** Build the checklist of bar items in the Look tab. */
-export function buildBarChooser() {
+/** The folding groups of the checklist: one for each page of the bar, with the long Settings page split by topic. */
+const CHOOSER_GROUPS = Object.entries(Object.groupBy(BAR_ITEMS, (f) => f.group || f.page));
+
+$('fsChoose').innerHTML = CHOOSER_GROUPS.map(
+  ([name, items]) =>
+    `<details class="group fsgrp"><summary>${name}<span class="count"></span>${CHEVRON}</summary><div class="cks">` +
+    items
+      .map((f) => `<label class="ck"><input type="checkbox" data-fs="${f.id}">${barLabel(f)}</label>`)
+      .join('') +
+    '</div></details>',
+).join('');
+
+/** Tick the checklist in the Look tab to match the bar, and count what is on in each group. */
+export function updateBarChooser() {
   const on = new Set(settings.fsItems);
-  const box = (f) =>
-    `<label class="ck"><input type="checkbox" data-fs="${f.id}"${on.has(f.id) ? ' checked' : ''}>${barLabel(f)}</label>`;
-  $('fsChoose').innerHTML = BAR_PAGES.map((pg) => {
-    const items = BAR_ITEMS.filter((f) => f.page === pg);
-    const cats = [...new Set(items.map((f) => f.group).filter(Boolean))];
-    return (
-      `<div class="fsgrp"><b>${pg}</b>` +
-      (cats.length
-        ? cats
-            .map(
-              (c) =>
-                `<i class="fscat">${c}</i><div class="cks">${items
-                  .filter((f) => f.group === c)
-                  .map(box)
-                  .join('')}</div>`,
-            )
-            .join('')
-        : `<div class="cks">${items.map(box).join('')}</div>`) +
-      '</div>'
-    );
-  }).join('');
+  for (const group of $('fsChoose').children) {
+    const boxes = [...group.querySelectorAll('input')];
+    for (const box of boxes) {
+      box.checked = on.has(box.dataset.fs);
+    }
+    group.querySelector('.count').textContent = `${boxes.filter((b) => b.checked).length} of ${boxes.length}`;
+  }
 }
 
 $('fsChoose').addEventListener('change', (e) => {
@@ -61,12 +59,13 @@ $('fsChoose').addEventListener('change', (e) => {
     set.delete(id);
   }
   settings.fsItems = BAR_ITEMS.map((f) => f.id).filter((x) => set.has(x));
+  updateBarChooser();
   buildBar();
 });
 
 $('fsDefault').onclick = () => {
   settings.fsItems = [...DEFAULTS.fsItems];
-  buildBarChooser();
+  updateBarChooser();
   buildBar();
 };
 
@@ -84,61 +83,185 @@ function barControlHTML(f) {
 }
 
 /** The page being shown. */
-export let barPage = 0;
+let barPage = 0;
 
-/** Build the bar's pages from the chosen items. */
+/** How many pages the bar has, not counting the copies at its ends. */
+let pageCount = 0;
+
+/**
+ * Where the arrows are sliding the bar to, counted in page widths from its left edge, or null. Until it gets
+ * there, the title already names that page.
+ */
+let slideTo = null;
+
+/** Width of a page when the bar was last placed. If it differs from the real width, the position is out of date. */
+let pageWidth = 0;
+
+/**
+ * Build the bar's pages from the chosen items. So that it can circle round, a copy of the last page sits before
+ * the first and a copy of the first after the last. A bar that stops on a copy moves to the real page (see settle),
+ * which looks the same. So page 0 is one page width from the left edge.
+ */
 export function buildBar() {
   const on = new Set(settings.fsItems);
-  const pages = BAR_PAGES.map((pg) => [pg, BAR_ITEMS.filter((f) => f.page === pg && on.has(f.id))]).filter(
-    (p) => p[1].length,
-  );
-  $('fsPages').innerHTML =
-    pages
-      .map(([pg, items]) => `<div class="fspg" data-pg="${pg}">${items.map(barControlHTML).join('')}</div>`)
-      .join('') || '<div class="fspg" data-pg="Controls"></div>';
-  const n = $('fsPages').children.length;
-  $('fsDots').innerHTML = '<i></i>'.repeat(n);
-  $('fsPrev').hidden = $('fsNext').hidden = n < 2;
-  barPage = Math.min(barPage, n - 1);
-  requestAnimationFrame(() => goToPage(barPage, true));
+  const pages = BAR_PAGES.map((name) => ({
+    name,
+    items: BAR_ITEMS.filter((f) => f.page === name && on.has(f.id)),
+  })).filter((page) => page.items.length);
+  if (!pages.length) {
+    pages.push({ name: 'Controls', items: [] });
+  }
+  pageCount = pages.length;
+  const pageHTML = ({ name, items }) =>
+    `<div class="fspg" data-pg="${name}">${items.map(barControlHTML).join('')}</div>`;
+  const bar = $('fsPages');
+  bar.innerHTML = [pages.at(-1), ...pages, pages[0]].map(pageHTML).join('');
+
+  // Screen readers and the Tab key should only meet each control once.
+  for (const copy of [bar.firstElementChild, bar.lastElementChild]) {
+    copy.ariaHidden = 'true';
+    copy.hidden = pageCount < 2;
+    for (const control of copy.querySelectorAll('button, input')) {
+      control.tabIndex = -1;
+    }
+  }
+  $('fsDots').innerHTML = '<i></i>'.repeat(pageCount);
+  $('fsPrev').hidden = $('fsNext').hidden = pageCount < 2;
+  barPage = Math.min(barPage, pageCount - 1);
+  showPage();
   refreshBar();
 }
 
-/** Scroll to a page, wrapping around at the ends. */
-export function goToPage(i, instant) {
-  const c = $('fsPages');
-  const n = c.children.length;
-  if (!n) {
+/** The bar's position, in page widths from its left edge. */
+const barPosition = () => $('fsPages').scrollLeft / Math.max(1, $('fsPages').clientWidth);
+
+/** Where the current page sits, in page widths from the left edge. A lone page has no copy before it. */
+const homePosition = () => (pageCount < 2 ? 0 : barPage + 1);
+
+/** Move the bar to a position, in page widths. */
+function scrollBar(position, behavior) {
+  const bar = $('fsPages');
+  bar.scrollTo({ left: position * bar.clientWidth, behavior });
+}
+
+/** Put the current page in view at once. */
+function showPage() {
+  slideTo = null;
+  pageWidth = $('fsPages').clientWidth;
+  scrollBar(homePosition(), 'instant');
+  markPage();
+}
+
+/** Slide one page forward (1) or back (-1), circling round at the ends. */
+function turnPage(direction) {
+  if (pageCount < 2) {
     return;
   }
-  barPage = (i + n) % n;
-  c.scrollTo({ left: barPage * c.clientWidth, behavior: instant ? 'auto' : 'smooth' });
+  const bar = $('fsPages');
+  slideTo = homePosition() + direction;
+  barPage = (barPage + direction + pageCount) % pageCount;
+
+  // Still sliding from a tap that went past an end? Carry on from the same spot at the other end. Snapping
+  // would pull a bar that is between pages to the nearest one, so it is off until the bar stops.
+  const position = barPosition();
+  if ((slideTo - position) * direction < 0) {
+    bar.style.scrollSnapType = 'none';
+    scrollBar(position - direction * pageCount, 'instant');
+  }
+  scrollBar(slideTo, 'smooth');
   markPage();
 }
 
 /** Update the page dots and title. */
 function markPage() {
-  const c = $('fsPages');
   [...$('fsDots').children].forEach((d, j) => d.classList.toggle('on', j === barPage));
-  $('fsTitle').textContent = c.children[barPage]?.dataset.pg || '';
+  $('fsTitle').textContent = $('fsPages').children[barPage + 1].dataset.pg;
+}
+
+/** While a finger swipes, name whichever page fills most of the view. */
+function followSwipe() {
+  // A slide started by the arrows is already named, and a bar that has just been resized is about to be placed.
+  if (slideTo !== null || pageCount < 2 || pageWidth !== $('fsPages').clientWidth) {
+    return;
+  }
+  const page = (Math.round(barPosition()) - 1 + pageCount) % pageCount;
+  if (page !== barPage) {
+    barPage = page;
+    markPage();
+  }
+}
+
+/** Is a finger on the bar? */
+let touching = false;
+
+/** Once the bar has stopped, swap a copy at either end for the real page. */
+function settle() {
+  // Still held, or only paused on the way to where the arrows sent it.
+  if (touching || (slideTo !== null && Math.abs(barPosition() - slideTo) > 0.02)) {
+    return;
+  }
+  slideTo = null;
+  followSwipe();
+  $('fsPages').style.scrollSnapType = '';
+  if (Math.abs(barPosition() - homePosition()) > 0.5) {
+    scrollBar(homePosition(), 'instant');
+  }
+}
+
+/** Waits for the bar to stop, in browsers that don't say when it has. */
+let settleTimer = 0;
+
+function settleSoon() {
+  if (!('onscrollend' in window)) {
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(settle, 150);
+  }
 }
 
 $('fsPages').addEventListener(
   'scroll',
   () => {
-    const c = $('fsPages');
-    const i = Math.round(c.scrollLeft / Math.max(1, c.clientWidth));
-    if (i !== barPage) {
-      barPage = i;
-      markPage();
-    }
+    followSwipe();
+    settleSoon();
   },
   { passive: true },
 );
 
-$('fsPrev').onclick = () => goToPage(barPage - 1);
+$('fsPages').addEventListener('scrollend', settle);
 
-$('fsNext').onclick = () => goToPage(barPage + 1);
+// A finger or mouse wheel takes over from a slide.
+$('fsPages').addEventListener(
+  'touchmove',
+  () => {
+    touching = true;
+    slideTo = null;
+  },
+  { passive: true },
+);
+
+for (const type of ['touchend', 'touchcancel']) {
+  $('fsPages').addEventListener(
+    type,
+    () => {
+      touching = false;
+      settleSoon();
+    },
+    { passive: true },
+  );
+}
+
+$('fsPages').addEventListener('wheel', () => (slideTo = null), { passive: true });
+
+// Opening the bar or turning the phone changes its width, so put the page back in view.
+new ResizeObserver(() => {
+  if ($('fsPages').clientWidth !== pageWidth) {
+    showPage();
+  }
+}).observe($('fsPages'));
+
+$('fsPrev').onclick = () => turnPage(-1);
+
+$('fsNext').onclick = () => turnPage(1);
 
 $('fsPill2').onclick = () => setPause(!paused);
 

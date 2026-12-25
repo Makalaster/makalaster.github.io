@@ -6,7 +6,7 @@ import { $ } from './dom.js';
 import { writeStored } from './storage.js';
 
 /** The panel's tabs, in order. */
-const TABS = ['play', 'gas', 'stars', 'look', 'save'];
+const TABS = ['play', 'gas', 'stars', 'objects', 'look', 'save'];
 
 /** The open tab. */
 export let tab = 'play';

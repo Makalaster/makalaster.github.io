@@ -16,7 +16,7 @@ import { generate } from '../physics/fields.js';
 import { armsBuilt, buildCenter } from '../physics/vortex.js';
 import { buildColorRamp } from '../render/colors.js';
 import { settings } from '../settings.js';
-import { buildBar, buildBarChooser, refreshBar } from './control-bar.js';
+import { buildBar, updateBarChooser, refreshBar } from './control-bar.js';
 import { $ } from './dom.js';
 import { updateWakeLock } from './fullscreen.js';
 
@@ -60,6 +60,33 @@ const toggleHTML = (ks) =>
     )
     .join('');
 
+/** A down arrow; CSS turns it over when its section is open. */
+export const CHEVRON =
+  '<svg class="chev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" ' +
+  'stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+/**
+ * HTML for one feature: a row with its toggle, and an arrow that unfolds what it does, its sliders and any features
+ * that depend on it. Folded by default, so a long list of features stays short.
+ */
+const featureHTML = ([k, note, sliders = [], children = []]) => {
+  const inside =
+    (note ? `<p class="note">${note}</p>` : '') +
+    (sliders.length ? `<div>${sliderHTML(sliders)}</div>` : '') +
+    children.map(featureHTML).join('');
+  const arrow =
+    `<button class="unfold" aria-expanded="false" aria-controls="in_${k}" ` +
+    `aria-label="${TOGGLES[k].label}: details and options">${CHEVRON}</button>`;
+  return (
+    `<div class="obj" data-ck="${k}"><div class="objrow">${toggleHTML([k])}${inside ? arrow : ''}</div>` +
+    `${inside ? `<div class="kids" id="in_${k}" hidden>${inside}</div>` : ''}</div>`
+  );
+};
+
+/** HTML for a folding group with a title but no toggle of its own. */
+const groupHTML = (title, inside) =>
+  `<details class="group"><summary>${title}${CHEVRON}</summary><div class="kids">${inside}</div></details>`;
+
 // ---- Build the panel ----
 
 $('brushBox').innerHTML = sliderHTML(['brush']);
@@ -67,121 +94,26 @@ $('brushBox').innerHTML = sliderHTML(['brush']);
 $('speedBox').innerHTML = sliderHTML(['speed']);
 
 $('gravSl').innerHTML =
-  sliderHTML(['gravity', 'gfreq']) +
-  '<div class="objs">' +
-  toggleHTML(['thinG']) +
-  '<p class="note sub">Off: as gas is used up, what is left gets too thin to clump, and star formation fades out. On: thin gas still gathers into new stars.</p></div>' +
-  sliderHTML(['vortexG', 'vortexS', 'vortexP']);
-
-$('armSl').innerHTML = sliderHTML(['arms']);
+  sliderHTML(['gravity']) +
+  featureHTML([
+    'thinG',
+    'Off: as gas is used up, what is left gets too thin to clump, and star formation fades out. On: thin gas still gathers into new stars.',
+  ]) +
+  groupHTML('Vortices and spiral arms', sliderHTML(['vortexG', 'arms', 'vortexP', 'vortexS']));
 
 $('gasSl').innerHTML =
-  '<div class="objs">' +
-  toggleHTML(['waves']) +
-  '<p class="note sub">Heat from young stars pushes long ribbons of gas across the field. The ribbons sweep up gas and light new stars as they go, so the waves keep themselves moving.</p></div>' +
-  sliderHTML(['eddy', 'gasDiss', 'heatDiss', 'cooling']);
+  featureHTML([
+    'waves',
+    'Heat from young stars pushes long ribbons of gas across the field. The ribbons sweep up gas and light new stars as they go, so the waves keep themselves moving.',
+  ]) + sliderHTML(['eddy', 'gasDiss', 'heatDiss', 'cooling']);
 
-$('starSl').innerHTML =
-  sliderHTML(['starTemp', 'life', 'nova', 'maxStars', 'starGas']) +
-  '<p class="note">Gas each new star takes from around it, per solar mass, and gives back when it dies. Higher hollows out star-forming regions and slows them down.</p>';
+$('starSl').innerHTML = sliderHTML(['starTemp', 'life', 'nova', 'maxStars', 'starGas']);
 
-$('bhSl').innerHTML = sliderHTML(['bhLife', 'rogue']);
-
-/** HTML for one object: its toggle, a one-line note, then its own sliders and options. */
-const objectHTML = ([k, note, sl = [], kids = []]) =>
-  `<div class="obj" data-ck="${k}">${toggleHTML([k])}${note ? `<p class="note sub">${note}</p>` : ''}${sl.length || kids.length ? `<div class="kids">${sliderHTML(sl)}${kids.map(objectHTML).join('')}</div>` : ''}</div>`;
-
-$('starSl').innerHTML += objectHTML([
-  'starMerge',
-  'Two stars that nearly touch sometimes spiral into one heavier, hotter, bluer star.',
-  ['smChance'],
-]);
-
-$('bhObj').innerHTML = [
-  ['bhSpont', 'The densest knots of gas sometimes collapse into a hole.', ['bhChance']],
+$('starObj').innerHTML = [
   [
-    'bhMerge',
-    'Nearby holes spiral together and merge, and a hard recoil can fling one off as a rogue. A hole near a white hole hovers and feeds, or pushes through and both burst.',
-  ],
-  ['bhClick', ''],
-  [
-    'quasars',
-    'A hole feeding hard fires twin beams across the field. A higher threshold makes them rarer.',
-    ['qFeed'],
-  ],
-]
-  .map(objectHTML)
-  .join('');
-
-$('exObj').innerHTML = [
-  [
-    'pushAll',
-    'Explosions, beams, jets and ripples push stars and other objects, not just gas. Light things move the most.',
-  ],
-  [
-    'pulsars',
-    'Some massive stars leave one when they go nova; its sweeping beams heat the gas.',
-    ['pulChance'],
-    [
-      [
-        'magnetars',
-        'Throw sudden flares instead of sweeping beams. Their field lines wind up tight just before one.',
-        ['magChance'],
-      ],
-      ['bhPulsar', 'Pulsars spiral in and are torn apart in a kilonova.'],
-      ['whPulsar', 'White holes push pulsars away and spin them back up.'],
-      [
-        'nsMerge',
-        'Two that meet may spiral together into a kilonova. Otherwise they fly past each other.',
-        ['nsChance', 'nsHole'],
-      ],
-    ],
-  ],
-  [
-    'whites',
-    'Can form when a black hole dies, pouring its mass back out until empty.',
-    ['whChance', 'whPour'],
-    [['whRepel', 'They spread out, and gas squeezed between them can light new stars.']],
-  ],
-]
-  .map(objectHTML)
-  .join('');
-
-$('remObj').innerHTML = [
-  [
-    'planetary',
-    'Medium stars blow off an expanding shell that sweeps gas into a dense rim, where new stars can form, and leave a tiny white dwarf.',
-    ['pnChance'],
-    [
-      ['wdSN', 'A white dwarf drifting through dense gas slowly fills up, then blows.', ['wdChance']],
-      [
-        'pnBend',
-        "A black hole's pull stretches the side of a shell facing it, moving where its new stars form.",
-      ],
-      [
-        'pnFeed',
-        'A black hole that comes close tears off that side of the shell and swallows the gas and would-be stars on it.',
-      ],
-      ['pnWhite', "A white hole's outflow flattens the side of a shell facing it."],
-      [
-        'wdEat',
-        'Black holes pull in nearby white dwarfs and swallow them, along with any supernova they were building toward.',
-      ],
-      ['wdMerge', 'Two that meet circle each other, then go off together as a supernova.'],
-      [
-        'wdPulsar',
-        'A white dwarf that strays close is shredded into a hot spiral, and the pulsar spins back up.',
-      ],
-      [
-        'wdSteal',
-        'A white dwarf captures a passing star and feeds on it. The star shrinks and reddens, and the dwarf flares up each time the stolen gas ignites.',
-        ['stealChance'],
-      ],
-      [
-        'pnSeam',
-        'Shells flatten where they meet instead of passing through, and most of their new stars form there.',
-      ],
-    ],
+    'starMerge',
+    'Two stars that nearly touch sometimes spiral into one heavier, hotter, bluer star.',
+    ['smChance'],
   ],
   [
     'jets',
@@ -189,8 +121,108 @@ $('remObj').innerHTML = [
     ['jetChance'],
   ],
 ]
-  .map(objectHTML)
+  .map(featureHTML)
   .join('');
+
+/** Features of black holes. */
+const BLACK_HOLE_FEATURES = [
+  ['bhSpont', 'The densest knots of gas sometimes collapse into a hole.', ['bhChance']],
+  [
+    'bhMerge',
+    'Nearby holes spiral together and merge, and a hard recoil can fling one off as a rogue. A hole near a white hole hovers and feeds, or pushes through and both burst.',
+  ],
+  ['bhClick'],
+  [
+    'quasars',
+    'A hole feeding hard fires twin beams across the field. A higher threshold makes them rarer.',
+    ['qFeed'],
+  ],
+];
+
+const WHITE_HOLES = [
+  'whites',
+  'Can form when a black hole dies, pouring its mass back out until empty.',
+  ['whChance', 'whPour'],
+  [['whRepel', 'They spread out, and gas squeezed between them can light new stars.']],
+];
+
+const PULSARS = [
+  'pulsars',
+  'Some massive stars leave one when they go nova; its sweeping beams heat the gas.',
+  ['pulChance'],
+  [
+    [
+      'magnetars',
+      'Throw sudden flares instead of sweeping beams. Their field lines wind up tight just before one.',
+      ['magChance'],
+    ],
+    ['bhPulsar', 'Pulsars spiral in and are torn apart in a kilonova.'],
+    ['whPulsar', 'White holes push pulsars away and spin them back up.'],
+    [
+      'nsMerge',
+      'Two that meet may spiral together into a kilonova. Otherwise they fly past each other.',
+      ['nsChance', 'nsHole'],
+    ],
+  ],
+];
+
+const NEBULAE = [
+  'planetary',
+  'Medium stars blow off an expanding shell that sweeps gas into a dense rim, where new stars can form, and leave a tiny white dwarf.',
+  ['pnChance'],
+  [
+    [
+      'pnBend',
+      "A black hole's pull stretches the side of a shell facing it, moving where its new stars form.",
+    ],
+    [
+      'pnFeed',
+      'A black hole that comes close tears off that side of the shell and swallows the gas and would-be stars on it.',
+    ],
+    ['pnWhite', "A white hole's outflow flattens the side of a shell facing it."],
+    [
+      'pnSeam',
+      'Shells flatten where they meet instead of passing through, and most of their new stars form there.',
+    ],
+  ],
+];
+
+/** Features of white dwarfs. */
+const WHITE_DWARF_FEATURES = [
+  ['wdSN', 'A white dwarf drifting through dense gas slowly fills up, then blows.', ['wdChance']],
+  [
+    'wdSteal',
+    'A white dwarf captures a passing star and feeds on it. The star shrinks and reddens, and the dwarf flares up each time the stolen gas ignites.',
+    ['stealChance'],
+  ],
+  ['wdMerge', 'Two that meet circle each other, then go off together as a supernova.'],
+  [
+    'wdEat',
+    'Black holes pull in nearby white dwarfs and swallow them, along with any supernova they were building toward.',
+  ],
+  [
+    'wdPulsar',
+    'A white dwarf that strays close is shredded into a hot spiral, and the pulsar spins back up.',
+  ],
+];
+
+$('objList').innerHTML =
+  groupHTML(
+    'Black holes',
+    '<p class="note">Holes swallow nearby gas and stars. One bursts back out as a hot shell when its lifespan runs out, when it has eaten 90% of all matter, or when it goes hungry for a few seconds. Rogue holes are born moving and drift across the field.</p>' +
+      sliderHTML(['bhLife', 'rogue']) +
+      BLACK_HOLE_FEATURES.map(featureHTML).join(''),
+  ) +
+  [WHITE_HOLES, PULSARS, NEBULAE].map(featureHTML).join('') +
+  groupHTML(
+    'White dwarfs',
+    '<p class="note">The tiny, hot cores that planetary nebulae leave behind, so new ones need that switched on.</p>' +
+      WHITE_DWARF_FEATURES.map(featureHTML).join(''),
+  ) +
+  featureHTML([
+    'pushAll',
+    'Explosions, beams, jets and ripples push stars and other objects, not just gas. Light things move the most.',
+  ]);
 
 /** Dim the options of objects that are switched off. */
 function dimUnusedObjects() {
@@ -311,11 +343,22 @@ export function syncUI() {
     buildCenter();
   }
   showSettingsText();
-  buildBarChooser();
+  updateBarChooser();
   buildBar();
 }
 
 // ---- React to the panel ----
+
+// Arrows beside toggles fold their details in and out. (Groups are <details>, which the browser handles.)
+document.querySelector('aside').addEventListener('click', (e) => {
+  const arrow = e.target.closest('.unfold');
+  if (!arrow) {
+    return;
+  }
+  const open = arrow.getAttribute('aria-expanded') !== 'true';
+  arrow.setAttribute('aria-expanded', open);
+  $(arrow.getAttribute('aria-controls')).hidden = !open;
+});
 
 for (const k in SLIDERS) {
   $('s_' + k).addEventListener('input', (e) => {

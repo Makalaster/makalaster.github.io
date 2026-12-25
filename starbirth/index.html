@@ -126,6 +126,9 @@
           <button role="tab" id="tab-stars" aria-controls="tp-stars" aria-selected="false" tabindex="-1">
             Stars
           </button>
+          <button role="tab" id="tab-objects" aria-controls="tp-objects" aria-selected="false" tabindex="-1">
+            Objects
+          </button>
           <button role="tab" id="tab-look" aria-controls="tp-look" aria-selected="false" tabindex="-1">
             Look
           </button>
@@ -167,52 +170,71 @@
           <div>
             <h2>Gravity</h2>
             <div id="gravSl"></div>
-            <div id="armSl"></div>
           </div>
           <div>
             <h2>Gas and heat</h2>
             <div id="gasSl"></div>
-            <p class="note">
-              Gas spreading sets how fast gas smooths into its surroundings. It removes no gas: low keeps
-              clouds sharp and their dense knots form stars quickly; high blurs the knots, so far fewer stars
-              form. Heat dissipation sets how fast heat spreads from where it lands: higher sends wider,
-              faster fronts through the gas. Eddies are slow, wandering whirls that stir gas and heat together
-              into swirls; higher stirs faster, 0 stops them. Cooling acts mostly on hot gas, so faint warmth
-              lingers. Changes show over 10–20 seconds, or start a new field.
-            </p>
+            <details class="help">
+              <summary>What do these do?</summary>
+              <dl>
+                <dt>Eddies</dt>
+                <dd>Slow, wandering whirls that stir gas and heat into swirls. 0 stops them.</dd>
+                <dt>Gas spreading</dt>
+                <dd>
+                  How fast gas smooths out. Low keeps clouds sharp and forms stars quickly; high blurs the
+                  knots, so far fewer stars form.
+                </dd>
+                <dt>Heat dissipation</dt>
+                <dd>How fast heat spreads. Higher sends wider, faster fronts through the gas.</dd>
+                <dt>Global cooling rate</dt>
+                <dd>Acts mostly on hot gas, so faint warmth lingers.</dd>
+              </dl>
+              <p class="note">Changes show over 10–20 seconds, or start a new field.</p>
+            </details>
           </div>
         </section>
         <section class="tp" role="tabpanel" id="tp-stars" aria-labelledby="tab-stars" hidden>
           <div>
             <h2>Star behavior</h2>
             <div id="starSl"></div>
+            <details class="help">
+              <summary>What is gas per star?</summary>
+              <p class="note">
+                Gas each new star takes from around it, per solar mass, and gives back when it dies. Higher
+                hollows out star-forming regions and slows them down.
+              </p>
+            </details>
+            <div id="starObj"></div>
           </div>
           <div>
             <h2>Star mix</h2>
-            <p class="note">
-              Share of each class among new stars; masses within a class follow a realistic curve. Hotter
-              classes live shorter and heat more; A and hotter end in novas.
-            </p>
-            <div id="mixBox"></div>
             <div class="pals" id="mixPre"></div>
+            <details class="group">
+              <summary>
+                Set each class
+                <svg class="chev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                  <path
+                    d="M5 9l7 7 7-7"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </summary>
+              <p class="note">
+                Share of each class among new stars; masses within a class follow a realistic curve. Hotter
+                classes live shorter and heat more; A and hotter end in novas.
+              </p>
+              <div id="mixBox"></div>
+            </details>
           </div>
+        </section>
+        <section class="tp" role="tabpanel" id="tp-objects" aria-labelledby="tab-objects" hidden>
           <div>
-            <h2>Black holes</h2>
-            <p class="note">
-              Holes swallow nearby gas and stars. One bursts back out as a hot shell when its lifespan runs
-              out, when it has eaten 90% of all matter, or when it goes hungry for a few seconds. Rogue holes
-              are born moving and drift across the field.
-            </p>
-            <div id="bhSl"></div>
-            <div class="objs" id="bhObj"></div>
-          </div>
-          <div>
-            <h2>Exotic objects</h2>
-            <div class="objs" id="exObj"></div>
-          </div>
-          <div>
-            <h2>Star remnants</h2>
-            <div class="objs" id="remObj"></div>
+            <p class="note">Tap an arrow for details and options.</p>
+            <div id="objList"></div>
           </div>
         </section>
         <section class="tp" role="tabpanel" id="tp-look" aria-labelledby="tab-look" hidden>

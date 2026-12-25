@@ -20,7 +20,7 @@ as it heats.
   speed; toggle mass conservation, red-giant culling and edge wrapping.
   **Reset** clears the field to flat gas: nothing happens until you seed it,
   and a stroke of gas sets off expanding waves of star formation.
-- **Gas:** gravity strength and frequency; a center vortex that spins and gathers
+- **Gas:** gravity strength; a center vortex that spins and gathers
   the gas into a growing spiral galaxy, even from flat gas, with 1 to 8 arms (4 by
   default); vortex pressure (−150 to 150, as in the original) sets the
   center vortex's spin and strength: positive spins clockwise, negative the same
@@ -35,7 +35,7 @@ as it heats.
   star count, and the
   mix of star classes (O, B, A, F, G, K, M) among new stars. Masses within a
   class follow a realistic lognormal initial mass function.
-- **Black holes** (Stars tab): turn on spontaneous black holes, where the
+- **Black holes** (Objects tab): turn on spontaneous black holes, where the
   densest knots of gas sometimes collapse into one, set how likely that is,
   and set how long holes
   live. A dying hole flickers and shrinks, then bursts, throwing all its mass
@@ -95,11 +95,11 @@ Settings save automatically in your browser's local storage and come back next t
 
 ### More objects
 
-Each has its own toggle in the Stars tab:
+Each has its own toggle, in the Objects tab unless noted; tap the arrow beside it for details and options:
 
 - **Planetary nebulae and white dwarfs:** medium stars blow off an expanding shell that sweeps gas into a dense rim, where new stars can form, and leave a tiny white dwarf. Black holes bend nearby shells toward them, tear off and eat the side that comes close, and swallow white dwarfs; white holes flatten the side of a shell facing them. Each has its own toggle.
 - **White dwarf supernovae:** a white dwarf drifting through dense gas slowly gathers it until it blows up.
-- **Jets from newborn stars:** some new stars fire twin jets that plough outward, sweeping gas into clumps at their tips that can collapse into new stars, so a jet can leave a short chain of stars behind it.
+- **Jets from newborn stars** (Stars tab): some new stars fire twin jets that plough outward, sweeping gas into clumps at their tips that can collapse into new stars, so a jet can leave a short chain of stars behind it.
 - **Quasar jets:** a black hole feeding hard fires twin beams across the field.
 - **Magnetars:** some pulsars are born as magnetars that throw sudden flares.
 - **Black holes devour pulsars:** a pulsar spirals into a black hole and is torn apart in a kilonova.
@@ -107,14 +107,14 @@ Each has its own toggle in the Stars tab:
 
 ### Objects acting on each other
 
-Each of these has its own toggle in the Stars tab:
+Each of these has its own toggle in the Objects tab, inside the object it belongs to, unless noted:
 
 - **Blasts and beams push objects:** explosions, beams, jets and ripples move stars, nebulae, white dwarfs and holes as well as gas. Light things move the most.
 - **White holes push each other away**, and squeeze the gas between them.
 - **Pulsars and magnetars merge:** two that meet may spiral together into a kilonova, sometimes leaving a black hole. Sliders set both chances; pairs that don't merge fly past each other.
 - **White dwarfs merge** into a single supernova.
 - **Pulsars tear white dwarfs apart:** a dwarf that strays close is shredded into a hot spiral, and the pulsar spins back up.
-- **Close stars merge:** two that nearly touch sometimes spiral into one heavier, hotter, bluer star.
+- **Close stars merge** (Stars tab): two that nearly touch sometimes spiral into one heavier, hotter, bluer star.
 - **White dwarfs steal gas:** a dwarf captures a passing star and feeds on it. The star shrinks and reddens, and the dwarf flares each time the stolen gas ignites.
 - **Nebula shells press together:** they flatten where they meet, and most of their new stars form along the seam.
 

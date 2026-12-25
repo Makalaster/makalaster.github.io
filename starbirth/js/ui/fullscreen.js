@@ -4,7 +4,6 @@
 import { regrid } from '../physics/fields.js';
 import { stage } from '../render/canvas.js';
 import { settings } from '../settings.js';
-import { barPage, goToPage } from './control-bar.js';
 import { $ } from './dom.js';
 import { readStored, writeStored } from './storage.js';
 
@@ -118,9 +117,6 @@ function foldBar(m) {
   barFolded = m;
   stage.classList.toggle('fsmin', m);
   writeStored('starbirth-fsmin', m ? '1' : '0');
-  if (!m) {
-    requestAnimationFrame(() => goToPage(barPage, true));
-  }
 }
 
 $('fsHide').onclick = () => foldBar(true);

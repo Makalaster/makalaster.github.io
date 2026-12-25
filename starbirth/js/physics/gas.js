@@ -33,9 +33,6 @@ import { armWave, inwardX, inwardY, pullSize, swirlGas, tangentX, tangentY } fro
 import { settings } from '../settings.js';
 import { world } from '../world.js';
 
-/** Counts up to 1 for each tick that gravity acts (see Gravity frequency). */
-let gravityClock = 0;
-
 /** Flow across each cell's right and bottom faces. */
 let flowX;
 let flowY;
@@ -349,13 +346,6 @@ export function pushGas(vortex, ir) {
   }
   blur(scratchB, scratchB, K.pblur);
 
-  // "Gravity frequency" below 1 skips gravity on some ticks and makes it stronger on the rest.
-  gravityClock += settings.gfreq;
-  const pulls = gravityClock >= 1;
-  if (pulls) {
-    gravityClock -= 1;
-  }
-
   // A reset field stays calm until it is painted on, a vortex stirs it, or an object appears.
   if (world.untouched && (vortex.on || world.stars.length || world.holes.length || world.whites.length)) {
     world.untouched = false;
@@ -366,7 +356,7 @@ export function pushGas(vortex, ir) {
   const gravIn = world.bigBang ? smooth(K.bbG0, K.bbG1, world.tick) : 1;
   applyForces(
     ir,
-    pulls && !world.untouched ? ((settings.gravity * K.G) / settings.gfreq) * gravIn : 0,
+    world.untouched ? 0 : settings.gravity * K.G * gravIn,
     K.PV * pressIn,
     K.PH * pressIn,
     K.damp,

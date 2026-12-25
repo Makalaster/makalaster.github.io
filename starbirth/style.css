@@ -394,6 +394,9 @@ main {
   justify-content: center;
   padding: 1px;
 }
+.fspg[hidden] {
+  display: none;
+}
 #fsbar .fsnav {
   padding: 0 6px;
   min-width: 34px;
@@ -550,15 +553,81 @@ aside h2 {
   gap: 2px;
   margin-top: 4px;
 }
-.obj .note.sub {
-  margin-top: -4px;
+
+/* A feature is a toggle with an arrow that unfolds its details; a group is the same without a toggle. */
+.objrow,
+.group > summary {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
 }
-.obj .kids {
-  margin-left: 26px;
+.objrow .ck {
+  flex: 1;
+  min-height: 40px;
 }
-.obj.off > .kids,
-.obj.off > .note {
+.group > summary {
+  justify-content: space-between;
+  font-size: 14px;
+  cursor: pointer;
+  list-style: none;
+}
+.group > summary::-webkit-details-marker {
+  display: none;
+}
+.unfold {
+  flex: none;
+  width: 44px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  cursor: pointer;
+}
+.group > summary .chev {
+  margin-right: 14px;
+  color: var(--mute);
+}
+.unfold:hover .chev,
+.group > summary:hover .chev {
+  color: var(--cyan);
+}
+.unfold[aria-expanded='true'] .chev,
+.group[open] > summary .chev {
+  transform: rotate(180deg);
+}
+.kids {
+  margin: 0 0 8px;
+  padding-left: 12px;
+  border-left: 2px solid var(--line);
+}
+#objList > * + * {
+  border-top: 1px solid var(--line);
+}
+
+/* The note stays readable while a feature is off, so you can see what it does before turning it on. */
+.obj.off > .kids > :not(.note) {
   opacity: 0.45;
+}
+.help {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--mute);
+}
+.help summary {
+  min-height: 32px;
+  align-content: center;
+  cursor: pointer;
+}
+.help dl {
+  margin: 0 0 6px;
+}
+.help dt {
+  color: var(--ink);
+}
+.help dd {
+  margin: 0 0 6px;
 }
 .cks {
   display: grid;
@@ -674,8 +743,8 @@ textarea {
 /* ---- Tabs ---- */
 .tabs {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 3px;
+  grid-template-columns: repeat(6, auto);
+  gap: 2px;
   background: #070918;
   padding: 4px;
   border-radius: 10px;
@@ -730,15 +799,11 @@ button[data-armed] {
 }
 
 /* ---- Checklist of full-screen controls ---- */
-.fsgrp {
-  margin-top: 8px;
-}
-.fsgrp b {
-  display: block;
+.fsgrp .count {
+  margin-left: auto;
+  padding-right: 10px;
   font-size: 13px;
-  color: var(--cyan);
-  font-weight: 600;
-  margin-bottom: 2px;
+  color: var(--mute);
 }
 .fsgrp .cks {
   grid-template-columns: 1fr 1fr;
