@@ -1,0 +1,33 @@
+name: "Starbirth: it runs slowly"
+description: Stuttering, low frame rates, or a hot device
+labels: [starbirth, performance]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for helping. Reports are public, so please leave out anything private.
+  - type: textarea
+    id: when
+    attributes:
+      label: When does it slow down?
+      description: For example, always, only in full screen, or once there are lots of stars.
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: Pixel 10 Pro, Brave
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Starbirth version
+      description: It's at the bottom of the Save tab.
+      placeholder: 1.2.0
+  - type: textarea
+    id: settings
+    attributes:
+      label: Your settings
+      description: Optional. Tap Copy settings in the Save tab, then paste here.
+      render: json

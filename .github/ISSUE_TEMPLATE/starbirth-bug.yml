@@ -1,0 +1,38 @@
+name: "Starbirth: something's broken"
+description: An error, a blank screen, or something that doesn't work as it should
+labels: [starbirth, bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for helping. Reports are public, so please leave out anything private.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Say what you expected too. If a red box appeared, include what it said. You can add screenshots here.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can I make it happen?
+      description: What you tapped or changed just before, if you remember.
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: Pixel 10 Pro, Brave
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Starbirth version
+      description: It's at the bottom of the Save tab.
+      placeholder: 1.2.0
+  - type: textarea
+    id: settings
+    attributes:
+      label: Your settings
+      description: Optional, but often the key to finding it. Tap Copy settings in the Save tab, then paste here.
+      render: json

@@ -1,0 +1,11 @@
+name: "Starbirth: an idea"
+description: Something you'd like to see added or changed
+labels: [starbirth, enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What's your idea?
+      description: What would it do, and how would it change what happens on the field?
+    validations:
+      required: true

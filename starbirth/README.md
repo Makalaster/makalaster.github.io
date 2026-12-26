@@ -3,6 +3,10 @@
 A browser sandbox of stochastic self-propagating star formation. Play it at
 **https://makalaster.github.io/starbirth/**
 
+Found a problem or have an idea? [Report an issue](https://github.com/Makalaster/makalaster.github.io/issues/new/choose).
+
+If you enjoy it, you can [support Starbirth on Ko-fi](https://ko-fi.com/makalaster).
+
 Gravity pulls a nebula of gas into a web. Stars ignite in the densest gas, and
 the hot ones heat their surroundings. When massive stars die they go nova and
 blow bubbles in the gas; the compressed gas on each bubble's rim forms new stars,
@@ -87,7 +91,20 @@ Heat spreads at the Heat dissipation rate, sending fronts out through the gas, a
 
 ### Settings between visits
 
-Settings save automatically in your browser's local storage and come back next time you open Starbirth on the same device. Nothing is sent anywhere. Turn off **Remember my settings in this browser** or use **Forget saved settings** in the Save tab to clear them.
+Settings save automatically in your browser's local storage and come back next time you open Starbirth on the same device. Your settings are never sent anywhere. Turn off **Remember my settings in this browser** or use **Forget saved settings** in the Save tab to clear them.
+
+### Visit counting
+
+The public site at makalaster.github.io counts visits with [GoatCounter](https://www.goatcounter.com), an open source service, to show where people find Starbirth and what they enjoy. It uses no cookies.
+
+- **Counted:** that the page was opened, and the site or link that brought the visitor (a link can carry a label, such as `?ref=reddit`); browser, system, language, screen width and rough location, such as country; and whether the visitor went full screen, turned on Drifting waves, placed a black hole, stayed a minute or tapped the Ko-fi link.
+- **Never sent:** settings, colors, or anything made on the field.
+- **Internet addresses:** GoatCounter sees them, as any site does. It says it keeps them in memory for up to 8 hours to avoid counting someone twice, and never stores them. See its [privacy details](https://www.goatcounter.com/help/privacy).
+- **To opt out:** untick **Count my visits** in the Save tab. That browser then stops loading or sending anything to GoatCounter. Ad blockers stop it too, and Starbirth works the same either way.
+
+Copies of this project, local servers and pages opened with `?debug` never count anything. The code is in [`js/analytics.js`](js/analytics.js); to count visits to your own copy, change the two addresses at the top.
+
+Two other companies see an ordinary web request when the page loads: GitHub, which hosts it, and Google, which supplies the fonts. The Ko-fi link is a plain link, so Ko-fi only sees people who follow it.
 
 ### Randomize
 
@@ -131,6 +148,7 @@ The code is in `js/`:
 | Where | What |
 |---|---|
 | `main.js`, `app.js` | Entry point and animation loop |
+| `analytics.js` | Visit counting, on the public site only |
 | `settings.js`, `config.js` | Live settings and saved-settings upgrades; tables of controls, colors and star classes |
 | `constants.js` | Every physics constant, with what it does |
 | `grid.js`, `world.js` | The gas and heat fields; everything else on the field, and mass totals |

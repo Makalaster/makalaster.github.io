@@ -5,4 +5,4 @@
  *   patch when something is only fixed.
  * Raise it in package.json too, note what changed in CHANGELOG.md, then run "npm run stamp". A test checks all three.
  */
-export const VERSION = '1.1.1';
+export const VERSION = '1.2.0';

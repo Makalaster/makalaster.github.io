@@ -1,6 +1,7 @@
 /**
  * Full screen: entering and leaving, fitting the grid to the screen, and keeping the screen awake.
  */
+import { countAction } from '../analytics.js';
 import { regrid } from '../physics/fields.js';
 import { stage } from '../render/canvas.js';
 import { settings } from '../settings.js';
@@ -46,6 +47,7 @@ export function setFullscreen(on) {
   stage.classList.toggle('fs', on);
   stage.classList.toggle('fsmin', on && barFolded);
   if (on) {
+    countAction('full-screen');
     const r = stage.requestFullscreen?.();
 
     // If the browser blocks it, the stage still fills the window

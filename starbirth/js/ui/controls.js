@@ -1,6 +1,7 @@
 /**
  * Builds the panel's sliders, toggles and color pickers, and keeps them in line with the settings.
  */
+import { countAction } from '../analytics.js';
 import {
   COLORS,
   MIX_PRESETS,
@@ -374,6 +375,9 @@ for (const k in SLIDERS) {
 for (const k in TOGGLES) {
   $('c_' + k).addEventListener('change', (e) => {
     settings[k] = e.target.checked;
+    if (k === 'waves' && settings.waves) {
+      countAction('drifting-waves');
+    }
     if (k === 'keepAwake') {
       updateWakeLock();
     }

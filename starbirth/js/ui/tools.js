@@ -1,6 +1,7 @@
 /**
  * Paint tools, pointer input, and pause and step.
  */
+import { countAction } from '../analytics.js';
 import { K } from '../constants.js';
 import { H, W, cellAt, gas, heat, shortest, splat, takeGas } from '../grid.js';
 import { collapseAt, newHole } from '../physics/black-holes.js';
@@ -80,6 +81,7 @@ stage.addEventListener('pointerdown', (e) => {
   }
   const g = pointerToGrid(e);
   if (settings.bhClick && collapseAt(g.x, g.y)) {
+    countAction('black-hole');
     return;
   }
   stage.setPointerCapture(e.pointerId);
@@ -89,6 +91,7 @@ stage.addEventListener('pointerdown', (e) => {
   } else if (tool === 'hole') {
     world.holes.push(newHole(pointer.x, pointer.y, K.bhM0));
     world.totalMass += K.bhM0;
+    countAction('black-hole');
   }
 });
 

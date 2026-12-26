@@ -3,8 +3,10 @@
  * tests use.
  */
 import { start } from './app.js';
+import { startVisitCounting } from './ui/visit-counting.js';
 
 if (new URLSearchParams(location.search).has('debug')) {
   import('./debug.js');
 }
 start();
+startVisitCounting();

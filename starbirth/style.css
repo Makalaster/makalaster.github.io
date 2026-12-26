@@ -623,6 +623,10 @@ aside h2 {
 .help dl {
   margin: 0 0 6px;
 }
+.help ul {
+  margin: 0 0 6px;
+  padding-left: 18px;
+}
 .help dt {
   color: var(--ink);
 }
@@ -815,4 +819,32 @@ button[data-armed] {
   font-size: 12px;
   color: var(--mute);
   margin: 6px 0 0;
+}
+
+/* ---- Footer and links ---- */
+a {
+  color: var(--cyan);
+}
+footer {
+  max-width: 1500px;
+  margin: auto;
+  padding: 0 18px 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 24px;
+  font-size: 13px;
+  color: var(--mute);
+}
+footer button {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+footer a {
+  padding: 6px 0;
 }
