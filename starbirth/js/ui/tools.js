@@ -1,7 +1,7 @@
 /**
  * Paint tools, pointer input, and pause and step.
  */
-import { countAction } from '../analytics.js';
+import { countAction } from '../visits.js';
 import { K } from '../constants.js';
 import { H, W, cellAt, gas, heat, shortest, splat, takeGas } from '../grid.js';
 import { collapseAt, newHole } from '../physics/black-holes.js';

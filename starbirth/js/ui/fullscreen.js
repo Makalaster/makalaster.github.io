@@ -1,7 +1,7 @@
 /**
  * Full screen: entering and leaving, fitting the grid to the screen, and keeping the screen awake.
  */
-import { countAction } from '../analytics.js';
+import { countAction } from '../visits.js';
 import { regrid } from '../physics/fields.js';
 import { stage } from '../render/canvas.js';
 import { settings } from '../settings.js';

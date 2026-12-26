@@ -102,7 +102,7 @@ The public site at makalaster.github.io counts visits with [GoatCounter](https:/
 - **Internet addresses:** GoatCounter sees them, as any site does. It says it keeps them in memory for up to 8 hours to avoid counting someone twice, and never stores them. See its [privacy details](https://www.goatcounter.com/help/privacy).
 - **To opt out:** untick **Count my visits** in the Save tab. That browser then stops loading or sending anything to GoatCounter. Ad blockers stop it too, and Starbirth works the same either way.
 
-Copies of this project, local servers and pages opened with `?debug` never count anything. The code is in [`js/analytics.js`](js/analytics.js); to count visits to your own copy, change the two addresses at the top.
+Copies of this project, local servers and pages opened with `?debug` never count anything. The code is in [`js/visits.js`](js/visits.js); to count visits to your own copy, change the two addresses at the top.
 
 Two other companies see an ordinary web request when the page loads: GitHub, which hosts it, and Google, which supplies the fonts. The Ko-fi link is a plain link, so Ko-fi only sees people who follow it.
 
@@ -148,7 +148,7 @@ The code is in `js/`:
 | Where | What |
 |---|---|
 | `main.js`, `app.js` | Entry point and animation loop |
-| `analytics.js` | Visit counting, on the public site only |
+| `visits.js` | Visit counting, on the public site only |
 | `settings.js`, `config.js` | Live settings and saved-settings upgrades; tables of controls, colors and star classes |
 | `constants.js` | Every physics constant, with what it does |
 | `grid.js`, `world.js` | The gas and heat fields; everything else on the field, and mass totals |

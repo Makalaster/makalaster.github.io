@@ -4,6 +4,8 @@
  * Only the public site counts. Copies, local servers and ?debug never load GoatCounter or send anything, and neither
  * does a browser where counting has been switched off in the Save tab. Starbirth works the same if it is blocked.
  *
+ * This file is part of the app, so its name avoids words like "analytics" that some ad blockers refuse to load.
+ *
  * Keep what is counted here in step with what visitors are told: "Visit counting" in index.html and README.md.
  */
 /** The one address that counts, so that copies of the project don't add to its numbers. */

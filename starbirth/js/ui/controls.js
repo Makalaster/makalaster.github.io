@@ -1,7 +1,7 @@
 /**
  * Builds the panel's sliders, toggles and color pickers, and keeps them in line with the settings.
  */
-import { countAction } from '../analytics.js';
+import { countAction } from '../visits.js';
 import {
   COLORS,
   MIX_PRESETS,
